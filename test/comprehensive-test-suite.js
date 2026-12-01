@@ -533,6 +533,119 @@ runTest('app.js source includes fallback mode banner and protective cache checks
   assert.ok(appJs.includes('Protect full 2000-word cache from being overwritten'), 'Must protect full cache in fetchJsonData');
 });
 
+// ----------------------------------------------------
+// TEST GROUP 14: Audit Fixes (IndexedDB SRS, AI Tutor, Bundle Cleanup, Android Signing)
+// ----------------------------------------------------
+console.log('\n📁 14. Audit Fixes Verification (IndexedDB SRS, AI Tutor, Bundle, Signing):');
+
+const { offlineStorage } = await import('../js/storage.js');
+
+await runAsyncTest('SRS state & settings persist to IndexedDB (offlineStorage) and restore when localStorage is empty', async () => {
+  global.localStorage.clear();
+  await offlineStorage.delete('quran_srs_state_v4');
+  await offlineStorage.delete('quran_settings_v4');
+  await offlineStorage.delete('srs_state_backup');
+  await offlineStorage.delete('srs_state_backup_stable');
+
+  const srs1 = new SRSEngine();
+  srs1.currentDay = 14;
+  srs1.settings.darkMode = true;
+  srs1.settings.arabicFontSize = 'xlarge';
+  srs1.rateWord('QCV-0001', 2);
+  srs1.rateWord('QCV-0002', 3);
+  srs1.markDayCompleted(14, { accuracy: 92 });
+  await srs1.flushStorage();
+
+  // Verify IndexedDB store holds quran_srs_state_v4 and settings
+  const idbState = await offlineStorage.get('quran_srs_state_v4');
+  assert.ok(idbState && idbState.records && idbState.records['QCV-0001'], 'IndexedDB must store quran_srs_state_v4');
+  const idbSettings = await offlineStorage.get('quran_settings_v4');
+  assert.strictEqual(idbSettings.darkMode, true, 'IndexedDB must store quran_settings_v4');
+
+  // Simulate localStorage wipe (e.g. mobile browser eviction)
+  global.localStorage.clear();
+
+  const srs2 = new SRSEngine();
+  assert.strictEqual(Object.keys(srs2.records).length, 0, 'Fresh instance before initStorage sees empty localStorage');
+  await srs2.initStorage();
+
+  assert.strictEqual(Object.keys(srs2.records).length, 2, 'initStorage must restore 2 records from IndexedDB');
+  assert.strictEqual(srs2.currentDay, 14, 'initStorage must restore currentDay from IndexedDB');
+  assert.strictEqual(srs2.isDayCompleted(14), true, 'initStorage must restore completedDays from IndexedDB');
+  assert.strictEqual(srs2.settings.darkMode, true, 'initStorage must restore settings from IndexedDB');
+
+  // Export & import backup compatibility
+  const exported = srs2.exportData();
+  const srs3 = new SRSEngine();
+  srs3.resetAll();
+  await srs3.flushStorage();
+  assert.strictEqual(srs3.importData(exported), true, 'importData must succeed');
+  await srs3.flushStorage();
+  assert.strictEqual(Object.keys(srs3.records).length, 2, 'Imported backup must restore records');
+});
+
+runTest('AI Tutor handles unreachable server gracefully with Bengali server-connection notice', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(appJs.includes('renderTutorServerNotice'), 'Must define renderTutorServerNotice helper');
+  assert.ok(appJs.includes('সার্ভার সংযোগ প্রয়োজন'), 'Must display clear Bengali server-connection message');
+  assert.ok(!appJs.includes('this.formatMarkdown'), 'Must NOT call non-existent formatMarkdown method');
+  assert.ok(appJs.includes('this.renderMarkdown'), 'Must render markdown with renderMarkdown');
+});
+
+runTest('Unused data/quran-words-compact.json is removed from both web data/ and Android assets', () => {
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words-compact.json')), false, 'data/quran-words-compact.json must be removed');
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'assets', 'data', 'quran-words-compact.json')), false, 'Android assets must not include quran-words-compact.json');
+  assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
+});
+
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.1.0 (versionCode 2)', () => {
+  const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
+  assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
+  assert.ok(gradle.includes('versionCode 2'), 'versionCode must be 2');
+  assert.ok(gradle.includes('versionName "1.1.0"'), 'versionName must be 1.1.0');
+  assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
+});
+
+// ----------------------------------------------------
+// TEST GROUP 15: APK Bridge, Import Confirm, Single Keystore, Local Assets, Error & TTS Hints
+// ----------------------------------------------------
+console.log('\n📁 15. APK WebView Bridge, Import Confirm, Keystore, Local Assets, Error & TTS:');
+
+runTest('MainActivity.java implements DownloadListener, AndroidBridge.saveBackupJson, and onShowFileChooser', () => {
+  const mainAct = fs.readFileSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'java', 'com', 'quranvocab', 'app', 'MainActivity.java'), 'utf8');
+  assert.ok(mainAct.includes('setDownloadListener'), 'MainActivity must implement DownloadListener');
+  assert.ok(mainAct.includes('AndroidBridge') && mainAct.includes('saveBackupJson'), 'MainActivity must expose AndroidBridge.saveBackupJson');
+  assert.ok(mainAct.includes('onShowFileChooser'), 'MainActivity must override WebChromeClient.onShowFileChooser');
+  assert.ok(mainAct.includes('MediaStore.Downloads'), 'MainActivity must save backups to Downloads');
+});
+
+runTest('js/app.js uses AndroidBridge for APK backup export, confirms before import, and shows one-time Arabic TTS hint', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(appJs.includes('AndroidBridge.saveBackupJson'), 'exportDataFile must call AndroidBridge.saveBackupJson when in APK');
+  assert.ok(appJs.includes('ব্যাকআপ থেকে ডেটা রিস্টোর করবেন?'), 'handleFileImport must prompt openConfirmModal before importing');
+  assert.ok(appJs.includes('backupLearnedCount') && appJs.includes('exportDateLabel'), 'Import confirmation must show backup learned count and export date');
+  assert.ok(appJs.includes('_shownNoArabicVoiceHint') && appJs.includes('আরবি ভয়েস'), 'playPronunciation must show one-time Bengali Arabic TTS hint');
+});
+
+runTest('build-apk.yml requires persistent GitHub Secrets keystore and fails if missing', () => {
+  const wf = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'build-apk.yml'), 'utf8');
+  assert.ok(wf.includes('ANDROID_KEYSTORE_BASE64') && wf.includes('ANDROID_KEYSTORE_PASSWORD'), 'Workflow must decode keystore from Secrets');
+  assert.ok(wf.includes('exit 1'), 'Workflow must fail cleanly when release signing secret is missing');
+  assert.ok(!wf.includes('keytool -genkeypair'), 'Workflow must not silently generate a new keystore per build');
+});
+
+runTest('index.html bundles local fonts and canvas-confetti with zero CDN requests and defines global error handler', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.ok(!html.includes('fonts.googleapis.com') && !html.includes('fonts.gstatic.com'), 'Must not load Google Fonts from CDN');
+  assert.ok(!html.includes('cdn.jsdelivr.net'), 'Must not load canvas-confetti from CDN');
+  assert.ok(html.includes('css/fonts.css') && html.includes('js/confetti.browser.min.js'), 'Must link local css/fonts.css and js/confetti.browser.min.js');
+  assert.ok(html.includes('window.onerror') && html.includes('unhandledrejection'), 'Must register global window.onerror and unhandledrejection handlers');
+  assert.ok(html.includes('app-global-error-overlay') && html.includes('অ্যাপ রিলোড করুন'), 'Must render Bengali error recovery UI with reload button');
+  assert.ok(fs.existsSync(path.join(rootDir, 'css', 'fonts.css')), 'css/fonts.css must exist');
+  assert.ok(fs.existsSync(path.join(rootDir, 'js', 'confetti.browser.min.js')), 'js/confetti.browser.min.js must exist');
+  assert.ok(fs.existsSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'assets', 'fonts')), 'Android assets must include bundled fonts');
+});
+
 console.log('\n====================================================');
 console.log(`📊 TEST SUMMARY: ${passedTests} / ${totalTests} PASSED (${failedTests} FAILED)`);
 console.log('====================================================\n');

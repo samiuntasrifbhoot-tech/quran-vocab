@@ -19,6 +19,12 @@ function copyRecursive(src, dest) {
       fs.mkdirSync(dest, { recursive: true });
     }
     const entries = fs.readdirSync(src);
+    const allowed = new Set(entries);
+    for (const existing of fs.readdirSync(dest)) {
+      if (!allowed.has(existing)) {
+        fs.rmSync(path.join(dest, existing), { recursive: true, force: true });
+      }
+    }
     for (const entry of entries) {
       if (entry === 'node_modules' || entry === '.git' || entry === 'android' || entry === 'scripts') continue;
       copyRecursive(path.join(src, entry), path.join(dest, entry));
@@ -44,6 +50,7 @@ const itemsToCopy = [
   'icon.svg',
   'sw.js',
   'css',
+  'fonts',
   'js',
   'data'
 ];

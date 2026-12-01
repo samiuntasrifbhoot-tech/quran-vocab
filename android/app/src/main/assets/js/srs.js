@@ -26,6 +26,8 @@ export class SRSEngine {
     this.currentDay = 1;
     this.completedDays = {}; // day_number -> { completedAt, stats }
     this.isInitialized = false;
+    this._hasLocalSettings = false;
+    this._pendingSavePromise = Promise.resolve();
     this.settings = {
       dailyTimeMinutes: 15,
       wordsPerDay: 22,
@@ -91,6 +93,7 @@ export class SRSEngine {
       }
       if (savedSettings) {
         this.settings = { ...this.settings, ...JSON.parse(savedSettings) };
+        this._hasLocalSettings = true;
       }
     } catch (e) {
       console.warn('[SRS] Error loading from localStorage:', e);
@@ -99,67 +102,116 @@ export class SRSEngine {
 
   /**
    * Complete multi-tier asynchronous storage initialization.
-   * Compares LocalStorage and IndexedDB, merges records, and prevents any data loss.
+   * Compares LocalStorage and IndexedDB (quran_srs_state_v4 + backups),
+   * loads from IndexedDB when LocalStorage is empty, merges records, and prevents any data loss.
    */
   async initStorage() {
     this.loadFromLocalStorage();
 
     try {
-      // 1. Check IndexedDB primary backup
-      const backup = await offlineStorage.get('srs_state_backup');
-      const backupRecords = (backup && backup.records) ? backup.records : {};
-      const backupCount = Object.keys(backupRecords).length;
+      // 1. Load IndexedDB states: primary SRS key, backup, stable snapshot, and settings
+      const [primaryIdb, backup, stableSnap, idbSettings] = await Promise.all([
+        offlineStorage.get(SRS_STORAGE_KEY),
+        offlineStorage.get('srs_state_backup'),
+        offlineStorage.get('srs_state_backup_stable'),
+        offlineStorage.get(SETTINGS_STORAGE_KEY)
+      ]);
+
+      const idbCandidates = [primaryIdb, backup, stableSnap].filter(
+        obj => obj && typeof obj === 'object'
+      );
+
       const memCount = Object.keys(this.records).length;
+      const localWasEmpty = memCount === 0 && Object.keys(this.completedDays).length === 0 && !this.lastActiveDate;
 
-      // 2. Also check stable snapshot if available
-      const stableSnap = await offlineStorage.get('srs_state_backup_stable');
-      const stableRecords = (stableSnap && stableSnap.records) ? stableSnap.records : {};
-      const stableCount = Object.keys(stableRecords).length;
+      // Pick the IndexedDB snapshot with the most records or newest savedAt
+      let bestIdb = null;
+      let bestIdbScore = -1;
+      for (const cand of idbCandidates) {
+        const recCount = cand.records ? Object.keys(cand.records).length : 0;
+        const daysCount = cand.completedDays ? Object.keys(cand.completedDays).length : 0;
+        const score = recCount * 1000 + daysCount * 10 + (cand.currentDay || 1);
+        if (score > bestIdbScore) {
+          bestIdbScore = score;
+          bestIdb = cand;
+        }
+      }
 
-      console.log(`[SRS Storage Init] LocalStorage records: ${memCount}, IndexedDB backup: ${backupCount}, Stable snapshot: ${stableCount}`);
+      const idbCount = bestIdb && bestIdb.records ? Object.keys(bestIdb.records).length : 0;
+      console.log(`[SRS Storage Init] LocalStorage records: ${memCount}, IndexedDB best records: ${idbCount}`);
 
-      // 3. Merge: Take all records from LocalStorage and IndexedDB, always keeping the most progressed state
+      // 2. Restore settings from IndexedDB if LocalStorage was empty
+      let restoredFromIdb = false;
+      if (!this._hasLocalSettings) {
+        const candidateSettings = (idbSettings && typeof idbSettings === 'object')
+          ? idbSettings
+          : (bestIdb && bestIdb.settings && typeof bestIdb.settings === 'object' ? bestIdb.settings : null);
+        if (candidateSettings) {
+          this.settings = { ...this.settings, ...candidateSettings };
+          restoredFromIdb = true;
+        }
+      }
+
+      // 3. Merge: Combine records from LocalStorage and all IndexedDB candidates, keeping the most progressed state
       const allRecords = { ...this.records };
-      const sourceB = backupCount >= stableCount ? backupRecords : stableRecords;
-      const sourceObj = backupCount >= stableCount ? backup : stableSnap;
+      let idbChangedRecords = false;
 
-      for (const [wid, rec] of Object.entries(sourceB)) {
-        if (!allRecords[wid]) {
-          allRecords[wid] = rec;
-        } else {
-          const currentRec = allRecords[wid];
-          const recTime = rec.last_reviewed_at || 0;
-          const currTime = currentRec.last_reviewed_at || 0;
-          if (recTime > currTime) {
-            // Backup has more recent review activity
+      for (const cand of idbCandidates) {
+        if (!cand.records || typeof cand.records !== 'object') continue;
+        for (const [wid, rec] of Object.entries(cand.records)) {
+          if (!allRecords[wid]) {
             allRecords[wid] = rec;
-          } else if (recTime === currTime) {
-            // Equal timestamps: prefer record with higher repetitions or verified progression
-            if ((rec.reps || 0) > (currentRec.reps || 0) || (rec.state === MasteryState.MASTERED && currentRec.state !== MasteryState.MASTERED)) {
+            idbChangedRecords = true;
+          } else {
+            const currentRec = allRecords[wid];
+            const recTime = rec.last_reviewed_at || 0;
+            const currTime = currentRec.last_reviewed_at || 0;
+            if (recTime > currTime) {
               allRecords[wid] = rec;
+              idbChangedRecords = true;
+            } else if (recTime === currTime) {
+              if ((rec.reps || 0) > (currentRec.reps || 0) || (rec.state === MasteryState.MASTERED && currentRec.state !== MasteryState.MASTERED)) {
+                allRecords[wid] = rec;
+                idbChangedRecords = true;
+              }
             }
           }
         }
       }
 
-      const totalMerged = Object.keys(allRecords).length;
-      if (totalMerged > memCount) {
-        console.log(`[SRS Storage] Successfully recovered & merged ${totalMerged} progress records into memory!`);
+      if (idbChangedRecords || localWasEmpty) {
         this.records = allRecords;
-        if (sourceObj) {
-          this.history = (sourceObj.history && sourceObj.history.length > this.history.length) ? sourceObj.history : this.history;
-          this.streak = Math.max(this.streak, sourceObj.streak || 0);
-          this.lastActiveDate = sourceObj.lastActiveDate || this.lastActiveDate;
-          this.currentDay = Math.max(this.currentDay, sourceObj.currentDay || 1);
-          if (sourceObj.completedDays) {
-            this.completedDays = { ...sourceObj.completedDays, ...this.completedDays };
+        for (const cand of idbCandidates) {
+          if (cand.history && Array.isArray(cand.history) && cand.history.length > this.history.length) {
+            this.history = cand.history;
+          }
+          if ((cand.streak || 0) > this.streak) {
+            this.streak = cand.streak;
+          }
+          if (cand.lastActiveDate && (!this.lastActiveDate || cand.lastActiveDate > this.lastActiveDate)) {
+            this.lastActiveDate = cand.lastActiveDate;
+          }
+          if ((cand.currentDay || 1) > this.currentDay) {
+            this.currentDay = Math.min(90, cand.currentDay);
+          }
+          if (cand.completedDays && typeof cand.completedDays === 'object') {
+            this.completedDays = { ...cand.completedDays, ...this.completedDays };
           }
         }
-        // Sync the restored state immediately to LocalStorage
-        this.saveState(false, true);
-      } else if (memCount > 0 && memCount > backupCount) {
-        // LocalStorage had more, mirror to IndexedDB
-        this.saveState(false, true);
+        restoredFromIdb = true;
+      }
+
+      const totalMerged = Object.keys(this.records).length;
+      const primaryIdbCount = (primaryIdb && primaryIdb.records) ? Object.keys(primaryIdb.records).length : 0;
+
+      if (restoredFromIdb) {
+        console.log(`[SRS Storage] Restored & synced ${totalMerged} progress records from IndexedDB.`);
+        await this.saveState(false, true);
+      } else if (memCount > 0 && (memCount > primaryIdbCount || !primaryIdb)) {
+        // LocalStorage had more or IndexedDB primary key wasn't populated yet — mirror to IndexedDB
+        await this.saveState(false, true);
+      } else if (!idbSettings && this._hasLocalSettings) {
+        await offlineStorage.set(SETTINGS_STORAGE_KEY, this.settings);
       }
     } catch (err) {
       console.warn('[SRS Storage Init] IndexedDB sync warning:', err);
@@ -171,10 +223,19 @@ export class SRSEngine {
   }
 
   /**
-   * Resilient storage save: saves to LocalStorage, Emergency Key, and IndexedDB.
+   * Ensures any pending async IndexedDB save finishes (useful before reload).
+   */
+  async flushStorage() {
+    try {
+      await this._pendingSavePromise;
+    } catch (e) {}
+  }
+
+  /**
+   * Resilient storage save: saves to LocalStorage, Emergency Key, and IndexedDB (quran_srs_state_v4 + backups).
    * CRITICAL SAFETY: Never overwrites a non-empty IndexedDB backup with an empty state unless forceReset is explicitly true.
    */
-  async saveState(forceReset = false, silent = false) {
+  saveState(forceReset = false, silent = false) {
     const memCount = Object.keys(this.records).length;
 
     const stateObj = {
@@ -184,6 +245,7 @@ export class SRSEngine {
       lastActiveDate: this.lastActiveDate,
       currentDay: this.currentDay,
       completedDays: this.completedDays,
+      settings: this.settings,
       savedAt: new Date().toISOString()
     };
 
@@ -193,34 +255,51 @@ export class SRSEngine {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.settings));
       if (memCount > 0) {
         localStorage.setItem(EMERGENCY_STORAGE_KEY, JSON.stringify(stateObj));
+      } else if (forceReset) {
+        localStorage.removeItem(EMERGENCY_STORAGE_KEY);
       }
     } catch (e) {
       console.warn('[SRS] Could not save state to localStorage:', e);
     }
 
     // 2. IndexedDB permanent storage with empty-state protection
-    try {
-      if (memCount === 0 && !forceReset) {
-        // Prevent accidental wipeout! Check if IndexedDB already has records.
-        const existing = await offlineStorage.get('srs_state_backup');
-        if (existing && existing.records && Object.keys(existing.records).length > 0) {
-          if (!silent) console.warn('[SRS Safety Guard] Blocked empty state from overwriting non-empty IndexedDB backup!');
-          return;
+    const saveAsync = async () => {
+      try {
+        await offlineStorage.set(SETTINGS_STORAGE_KEY, this.settings);
+
+        if (memCount === 0 && !forceReset) {
+          // Prevent accidental wipeout! Check if IndexedDB already has records.
+          const [existingPrimary, existingBackup] = await Promise.all([
+            offlineStorage.get(SRS_STORAGE_KEY),
+            offlineStorage.get('srs_state_backup')
+          ]);
+          const hasPrimaryRecs = existingPrimary && existingPrimary.records && Object.keys(existingPrimary.records).length > 0;
+          const hasBackupRecs = existingBackup && existingBackup.records && Object.keys(existingBackup.records).length > 0;
+          if (hasPrimaryRecs || hasBackupRecs) {
+            if (!silent) console.warn('[SRS Safety Guard] Blocked empty state from overwriting non-empty IndexedDB backup!');
+            return;
+          }
         }
-      }
 
-      // Save primary backup
-      await offlineStorage.set('srs_state_backup', stateObj);
+        // Save primary SRS key and backup in IndexedDB
+        await offlineStorage.set(SRS_STORAGE_KEY, stateObj);
+        await offlineStorage.set('srs_state_backup', stateObj);
 
-      // Save stable snapshots if user has meaningful progress
-      if (memCount >= 5 || forceReset) {
-        await offlineStorage.set('srs_state_backup_stable', stateObj);
-        const today = new Date().toISOString().slice(0, 10);
-        await offlineStorage.set(`srs_state_backup_${today}`, stateObj);
+        // Save stable snapshots if user has meaningful progress or explicitly resets
+        if (memCount >= 5 || forceReset) {
+          await offlineStorage.set('srs_state_backup_stable', stateObj);
+          if (memCount >= 5) {
+            const today = new Date().toISOString().slice(0, 10);
+            await offlineStorage.set(`srs_state_backup_${today}`, stateObj);
+          }
+        }
+      } catch (e) {
+        console.warn('[SRS] IndexedDB save warning:', e);
       }
-    } catch (e) {
-      console.warn('[SRS] IndexedDB save warning:', e);
-    }
+    };
+
+    this._pendingSavePromise = saveAsync();
+    return this._pendingSavePromise;
   }
 
   /**
@@ -259,8 +338,10 @@ export class SRSEngine {
       } catch (e) {}
     }
 
-    // 2. Scan IndexedDB backups
+    // 2. Scan IndexedDB keys and snapshots
     try {
+      const b0 = await offlineStorage.get(SRS_STORAGE_KEY);
+      testCandidate(b0, `IndexedDB(${SRS_STORAGE_KEY})`);
       const b1 = await offlineStorage.get('srs_state_backup');
       testCandidate(b1, 'IndexedDB(srs_state_backup)');
       const b2 = await offlineStorage.get('srs_state_backup_stable');
@@ -285,8 +366,14 @@ export class SRSEngine {
         this.streak = Math.max(this.streak, candidateMeta.streak || 1);
         this.lastActiveDate = candidateMeta.lastActiveDate || this.lastActiveDate;
         this.currentDay = Math.max(this.currentDay, candidateMeta.currentDay || 1);
+        if (candidateMeta.completedDays && typeof candidateMeta.completedDays === 'object') {
+          this.completedDays = { ...candidateMeta.completedDays, ...this.completedDays };
+        }
+        if (candidateMeta.settings && typeof candidateMeta.settings === 'object') {
+          this.settings = { ...this.settings, ...candidateMeta.settings };
+        }
       }
-      this.saveState(true);
+      await this.saveState(true);
       return maxCount;
     }
 

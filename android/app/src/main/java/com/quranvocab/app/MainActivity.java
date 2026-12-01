@@ -1,14 +1,26 @@
 package com.quranvocab.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.View;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -18,8 +30,20 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -27,10 +51,57 @@ public class MainActivity extends AppCompatActivity {
     private long backPressedTime = 0;
     private Toast exitToast;
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private ValueCallback<Uri[]> filePathCallback;
+    private ActivityResultLauncher<Intent> fileChooserLauncher;
+    private ActivityResultLauncher<String> storagePermissionLauncher;
+    private String pendingBackupFilename;
+    private byte[] pendingBackupBytes;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Register file picker launcher for WebChromeClient.onShowFileChooser (backup JSON restore)
+        fileChooserLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (filePathCallback == null) return;
+                    Uri[] results = null;
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                        Intent data = result.getData();
+                        results = WebChromeClient.FileChooserParams.parseResult(result.getResultCode(), data);
+                        if (results == null) {
+                            ClipData clipData = data.getClipData();
+                            if (clipData != null && clipData.getItemCount() > 0) {
+                                results = new Uri[clipData.getItemCount()];
+                                for (int i = 0; i < clipData.getItemCount(); i++) {
+                                    results[i] = clipData.getItemAt(i).getUri();
+                                }
+                            } else if (data.getData() != null) {
+                                results = new Uri[]{data.getData()};
+                            }
+                        }
+                    }
+                    filePathCallback.onReceiveValue(results);
+                    filePathCallback = null;
+                }
+        );
+
+        // Register legacy external storage permission launcher (Android 7-9 / API 24-28 only)
+        storagePermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (pendingBackupFilename != null && pendingBackupBytes != null) {
+                        String savedName = saveBytesToDownloadsInternal(pendingBackupFilename, pendingBackupBytes, granted);
+                        pendingBackupFilename = null;
+                        pendingBackupBytes = null;
+                        if (savedName != null) {
+                            notifyWebBackupSaved(savedName);
+                        }
+                    }
+                }
+        );
 
         // Dark emerald green status bar matching Quran hero (#093928)
         Window window = getWindow();
@@ -60,6 +131,43 @@ public class MainActivity extends AppCompatActivity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
+        // Expose JS bridge so web backup export saves reliably into Downloads inside APK
+        webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+
+        // Handle data: URI downloads triggered from WebView
+        webView.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+                if (url == null) return;
+                if (url.startsWith("data:")) {
+                    try {
+                        int commaIdx = url.indexOf(',');
+                        if (commaIdx > 0) {
+                            String meta = url.substring(5, commaIdx);
+                            String payload = url.substring(commaIdx + 1);
+                            byte[] bytes;
+                            if (meta.endsWith(";base64")) {
+                                bytes = Base64.decode(payload, Base64.DEFAULT);
+                            } else {
+                                bytes = URLDecoder.decode(payload, StandardCharsets.UTF_8.name()).getBytes(StandardCharsets.UTF_8);
+                            }
+                            String guessed = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                            String defaultName = "quran-vocab-backup-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json";
+                            String filename = (guessed != null && guessed.endsWith(".json")) ? guessed : defaultName;
+                            String savedName = writeBackupToDownloads(filename, bytes);
+                            if (savedName != null && !"__PENDING_PERMISSION__".equals(savedName)) {
+                                notifyWebBackupSaved(savedName);
+                            }
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "ব্যাকআপ সেভ করতে সমস্যা হয়েছে", Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(MainActivity.this, "এই ডাউনলোডটি অ্যাপের ভেতর সমর্থিত নয়", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
         // Custom WebViewClient routing requests through WebViewAssetLoader
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -74,11 +182,42 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // WebChromeClient for console logging and JS dialogs
+        // WebChromeClient with file chooser support for JSON backup restore
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
                 return super.onConsoleMessage(consoleMessage);
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams fileChooserParams) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                    filePathCallback = null;
+                }
+                filePathCallback = callback;
+
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                            "application/json",
+                            "text/json",
+                            "text/plain",
+                            "application/octet-stream"
+                    });
+                    Intent chooserIntent = Intent.createChooser(intent, "ব্যাকআপ JSON ফাইল নির্বাচন করুন");
+                    fileChooserLauncher.launch(chooserIntent);
+                    return true;
+                } catch (Exception e) {
+                    if (filePathCallback != null) {
+                        filePathCallback.onReceiveValue(null);
+                        filePathCallback = null;
+                    }
+                    Toast.makeText(MainActivity.this, "ফাইল পিকার খোলা যায়নি", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
             }
         });
 
@@ -86,7 +225,6 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                // Check if web app can handle the back action (e.g. closing modals or navigating screens)
                 webView.evaluateJavascript(
                     "(function() { " +
                     "  if (window.app && typeof window.app.handleBackAction === 'function') { " +
@@ -98,7 +236,6 @@ public class MainActivity extends AppCompatActivity {
                     "})()",
                     value -> {
                         if ("true".equals(value)) {
-                            // Handled by web app
                             return;
                         }
 
@@ -107,7 +244,6 @@ public class MainActivity extends AppCompatActivity {
                             return;
                         }
 
-                        // Double tap back to exit application
                         if (backPressedTime + 2000 > System.currentTimeMillis()) {
                             if (exitToast != null) exitToast.cancel();
                             finish();
@@ -123,6 +259,100 @@ public class MainActivity extends AppCompatActivity {
 
         // Load the local Quran Vocab application
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
+    }
+
+    private class AndroidBridge {
+        @JavascriptInterface
+        public String saveBackupJson(String filename, String jsonContent) {
+            if (jsonContent == null) return "";
+            String fallbackName = "quran-vocab-backup-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json";
+            String safeName = sanitizeFileName((filename != null && !filename.trim().isEmpty()) ? filename : fallbackName);
+            String saved = writeBackupToDownloads(safeName, jsonContent.getBytes(StandardCharsets.UTF_8));
+            return saved != null ? saved : "";
+        }
+    }
+
+    private String sanitizeFileName(String name) {
+        String cleaned = name.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (cleaned.isEmpty() || ".".equals(cleaned) || "..".equals(cleaned)) {
+            cleaned = "quran-vocab-backup.json";
+        }
+        if (!cleaned.endsWith(".json")) {
+            cleaned = cleaned + ".json";
+        }
+        return cleaned;
+    }
+
+    private String writeBackupToDownloads(String filename, byte[] bytes) {
+        String safeName = sanitizeFileName(filename);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return saveBytesToDownloadsInternal(safeName, bytes, true);
+        }
+        boolean hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        if (hasPerm) {
+            return saveBytesToDownloadsInternal(safeName, bytes, true);
+        }
+        pendingBackupFilename = safeName;
+        pendingBackupBytes = bytes;
+        runOnUiThread(() -> storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE));
+        return "__PENDING_PERMISSION__";
+    }
+
+    private String saveBytesToDownloadsInternal(String safeName, byte[] bytes, boolean allowPublicDownloads) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                ContentResolver resolver = getContentResolver();
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri != null) {
+                    try (OutputStream out = resolver.openOutputStream(uri)) {
+                        if (out != null) {
+                            out.write(bytes);
+                            out.flush();
+                            return safeName;
+                        }
+                    }
+                }
+            } else {
+                File dir = allowPublicDownloads
+                        ? Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                        : getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dir != null && (dir.exists() || dir.mkdirs())) {
+                    File outFile = new File(dir, safeName);
+                    if (outFile.exists()) {
+                        String stem = safeName.substring(0, safeName.length() - 5);
+                        safeName = stem + "-" + System.currentTimeMillis() + ".json";
+                        outFile = new File(dir, safeName);
+                    }
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                        return safeName;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    private void notifyWebBackupSaved(final String savedName) {
+        runOnUiThread(() -> {
+            if (webView != null) {
+                String escaped = savedName.replace("\\", "\\\\").replace("'", "\\'");
+                webView.evaluateJavascript(
+                        "if (window.app && typeof window.app.showToast === 'function') { " +
+                        "  window.app.showToast('ব্যাকআপ Downloads ফোল্ডারে সেভ হয়েছে: " + escaped + "', 'success', 4200); " +
+                        "}",
+                        null
+                );
+            }
+            Toast.makeText(MainActivity.this, "ব্যাকআপ সেভ হয়েছে: " + savedName, Toast.LENGTH_LONG).show();
+        });
     }
 
     @Override

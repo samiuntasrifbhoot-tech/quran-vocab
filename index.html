@@ -11,15 +11,52 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.svg">
 
-  <!-- Google Fonts & Confetti -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Local Bundled Fonts & Confetti (100% Offline Ready) -->
+  <link rel="stylesheet" href="css/fonts.css">
+  <script src="js/confetti.browser.min.js"></script>
 
   <!-- Application Styles -->
   <link rel="stylesheet" href="css/app.css">
   <script>
+    // 0. Global Error & Unhandled Promise Rejection Handler (prevents blank/frozen screen)
+    (function () {
+      var errorShown = false;
+      function shouldIgnoreError(msg) {
+        if (!msg) return false;
+        var s = String(msg);
+        return s.indexOf('ResizeObserver') !== -1 ||
+               s.indexOf('WebSocket') !== -1 ||
+               s.indexOf('speechSynthesis') !== -1;
+      }
+      function showFriendlyErrorOverlay(detail) {
+        if (errorShown) return;
+        if (shouldIgnoreError(detail)) return;
+        errorShown = true;
+        try {
+          var splash = document.getElementById('app-splash-screen');
+          if (splash) splash.style.display = 'none';
+          var overlay = document.getElementById('app-global-error-overlay');
+          if (overlay) {
+            overlay.style.display = 'flex';
+            var detailEl = document.getElementById('app-global-error-detail');
+            if (detailEl && detail) {
+              detailEl.textContent = String(detail).slice(0, 180);
+            }
+          }
+        } catch (e) {}
+      }
+      window.showAppErrorRecovery = showFriendlyErrorOverlay;
+      window.onerror = function (message, source, lineno, colno, error) {
+        var detail = (error && error.message) ? error.message : message;
+        showFriendlyErrorOverlay(detail);
+        return false;
+      };
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event && event.reason ? (event.reason.message || String(event.reason)) : 'অজানা ত্রুটি';
+        showFriendlyErrorOverlay(reason);
+      });
+    })();
+
     // 1. Request permanent storage so mobile OS/browser never purges user progress or offline cache
     if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().then(persistent => {
@@ -782,7 +819,7 @@
         <div style="display:flex; gap:10px;">
           <button class="btn-primary" style="font-size:13px; padding:10px;" onclick="app.exportDataFile()">📥 ব্যাকআপ ডাউনলোড</button>
           <button class="pill-btn" style="flex:1; border:1px solid var(--border);" onclick="app.triggerImport()">📤 রিস্টোর করুন</button>
-          <input type="file" id="import-file-input" style="display:none;" accept=".json" onchange="app.handleFileImport(event)">
+          <input type="file" id="import-file-input" style="display:none;" accept=".json,application/json,text/plain" onchange="app.handleFileImport(event)">
         </div>
       </div>
 
@@ -1012,6 +1049,26 @@
 
   <!-- ================= NON-BLOCKING TOAST STACK ================= -->
   <div id="app-toast-stack" class="app-toast-stack" aria-live="polite"></div>
+
+  <!-- ================= GLOBAL ERROR RECOVERY OVERLAY ================= -->
+  <div id="app-global-error-overlay" role="alertdialog" aria-modal="true" style="display:none; position:fixed; inset:0; z-index:99999; background:rgba(8,18,14,0.82); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:20px;">
+    <div style="background:var(--surface, #ffffff); color:var(--text-primary, #1a2721); border:1px solid var(--border, #e3ded5); border-radius:20px; padding:24px 20px; max-width:380px; width:100%; text-align:center; box-shadow:0 18px 45px rgba(0,0,0,0.28);">
+      <div style="width:54px; height:54px; margin:0 auto 12px auto; border-radius:50%; background:rgba(220,38,38,0.12); color:#dc2626; display:flex; align-items:center; justify-content:center; font-size:26px;">⚠️</div>
+      <h3 style="font-size:18px; font-weight:700; margin:0 0 8px 0; color:var(--primary, #0b3d24);">দুঃখিত, একটি অপ্রত্যাশিত সমস্যা হয়েছে</h3>
+      <p style="font-size:13.5px; line-height:1.6; color:var(--text-secondary, #586960); margin:0 0 10px 0;">
+        অ্যাপটি চালানোর সময় একটি কারিগরি ত্রুটি দেখা দিয়েছে। আপনার শেখা অগ্রগতি নিরাপদ রয়েছে — অনুগ্রহ করে অ্যাপটি রিলোড করুন।
+      </p>
+      <p id="app-global-error-detail" style="font-size:11px; color:var(--text-muted, #83968d); background:var(--surface-alt, #f1ede4); padding:6px 10px; border-radius:8px; margin:0 0 16px 0; word-break:break-word;"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" onclick="window.location.reload()" style="width:100%; padding:12px 16px; border:none; border-radius:12px; background:var(--primary, #0b3d24); color:#ffffff; font-size:14px; font-weight:700; cursor:pointer;">
+          🔄 অ্যাপ রিলোড করুন
+        </button>
+        <button type="button" onclick="document.getElementById('app-global-error-overlay').style.display='none'" style="width:100%; padding:10px 16px; border:1px solid var(--border, #e3ded5); border-radius:12px; background:transparent; color:var(--text-secondary, #586960); font-size:13px; font-weight:600; cursor:pointer;">
+          এড়িয়ে যান
+        </button>
+      </div>
+    </div>
+  </div>
 
 </div>
 

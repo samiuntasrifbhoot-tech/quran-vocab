@@ -1,13 +1,40 @@
-const CACHE_VERSION = 'quran-v16';
+const CACHE_VERSION = 'quran-v18';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
   './css/app.css',
+  './css/fonts.css',
   './js/app.js',
   './js/srs.js',
-  './js/storage.js'
+  './js/storage.js',
+  './js/confetti.browser.min.js',
+  './fonts/J7aRnpd8CGxBHpUgtLMA7w.woff2',
+  './fonts/J7aRnpd8CGxBHpUrtLMA7w.woff2',
+  './fonts/J7aRnpd8CGxBHpUutLM.woff2',
+  './fonts/J7acnpd8CGxBHp2VkaY6zp5yGw.woff2',
+  './fonts/J7acnpd8CGxBHp2VkaY_zp4.woff2',
+  './fonts/J7acnpd8CGxBHp2VkaYxzp5yGw.woff2',
+  './fonts/J7afnpd8CGxBHpUrhL8Y66NL.woff2',
+  './fonts/J7afnpd8CGxBHpUrhLEY6w.woff2',
+  './fonts/J7afnpd8CGxBHpUrhLQY66NL.woff2',
+  './fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2',
+  './fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko40yyygA.woff2',
+  './fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko50yyygA.woff2',
+  './fonts/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko70yyygA.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRCf_0uYVKw.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRCf_0ugVKxGv.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRCf_0vQVKxGv.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoREP-0uYVKw.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoREP-0ugVKxGv.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoREP-0vQVKxGv.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRG_50uYVKw.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRG_50ugVKxGv.woff2',
+  './fonts/ijwOs5juQtsyLLR5jN4cxBEoRG_50vQVKxGv.woff2',
+  './fonts/ijwTs5juQtsyLLR5jN4cxBEoTI7ax9k0.woff2',
+  './fonts/ijwTs5juQtsyLLR5jN4cxBEoTJLax9k0.woff2',
+  './fonts/ijwTs5juQtsyLLR5jN4cxBEoTJzaxw.woff2'
 ];
 
 const DATA_ASSETS = [

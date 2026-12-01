@@ -86,10 +86,11 @@ class QuranApp {
     this.isSkipExam = false;
     this._sessionAutoAdvanceTimer = null;
 
-    // Word Inspector state
+    // Word Inspector & AI Tutor state
     this.currentSelectedToken = null;
     this.quranWords = null;
     this.quranWordsDict = {};
+    this.activeTutorContext = null;
 
     // Mobile navigation & hardware back button handling
     this.screenHistory = ['home'];
@@ -100,6 +101,7 @@ class QuranApp {
     this._confirmAcceptCb = null;
     this._confirmCancelCb = null;
     this._verseAudioCounter = 0;
+    this._shownNoArabicVoiceHint = false;
 
     this.init();
   }
@@ -316,6 +318,8 @@ class QuranApp {
     // 1. Await SRS Storage initialization so IndexedDB backups are merged BEFORE rendering
     try {
       await this.srs.initStorage();
+      this.applyTheme(this.srs.settings.darkMode);
+      this.applyArabicFontSize(this.srs.settings.arabicFontSize || 'large');
     } catch (e) {
       console.warn('[App Init] SRS storage init warning:', e);
     }
@@ -4431,6 +4435,20 @@ class QuranApp {
     const word = this.vocabMap.get(this.activeWordId);
     if (!word) return;
 
+    this.activeTutorContext = {
+      word,
+      token: word.lemma_ar,
+      meaningBn: word.primary_meaning_bn,
+      meaningEn: word.primary_meaning_en,
+      root: word.root || '',
+      pos: word.pos,
+      wordType: word.word_type || 'শব্দ',
+      frequency: word.frequency_tokens,
+      surah: null,
+      ayah: null,
+      verseContext: null
+    };
+
     const titleElem = document.getElementById('ai-tutor-title');
     if (titleElem) titleElem.textContent = `${word.lemma_ar} - শিক্ষকের পরামর্শ`;
 
@@ -4442,13 +4460,94 @@ class QuranApp {
     }
   }
 
+  renderTutorServerNotice(info = {}) {
+    const arabic = this.escapeHtml(info.token || info.lemma_ar || '');
+    const translit = this.escapeHtml(info.transliteration || '');
+    const meaningBn = this.escapeHtml(info.meaningBn || info.primary_meaning_bn || '');
+    const meaningEn = this.escapeHtml(info.meaningEn || info.primary_meaning_en || '');
+    const pos = this.escapeHtml(info.pos || '');
+    const wordType = this.escapeHtml(info.wordType || 'শব্দ');
+    const root = this.escapeHtml(info.root || '');
+    const frequency = info.frequency || 0;
+    const verseCtx = info.verseContext || null;
+
+    return `
+      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(217, 119, 6, 0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-weight:700; color:#b45309; font-size:13px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <span>📡</span>
+          <span>সার্ভার সংযোগ প্রয়োজন (AI গৃহশিক্ষক অনুপলব্ধ)</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.6;">
+          লাইভ AI শিক্ষকের বিস্তারিত বিশ্লেষণ পেতে একটি সক্রিয় সার্ভার ও ইন্টারনেট সংযোগ প্রয়োজন। এই অ্যাপ/অফলাইন পরিবেশে লাইভ সার্ভার সংযুক্ত না থাকায় নিচে শব্দটির অফলাইন তথ্য দেখানো হলো:
+        </div>
+      </div>
+      <div style="line-height:1.7; font-size:13.5px;">
+        ${arabic ? `<p style="margin:0 0 6px 0;"><strong>শব্দ:</strong> <span style="font-family:'Amiri',serif; font-size:20px; color:var(--primary);">${arabic}</span>${translit ? ` (${translit})` : ''}</p>` : ''}
+        ${meaningBn ? `<p style="margin:0 0 6px 0;"><strong>অর্থ:</strong> ${meaningBn}${meaningEn ? ` <span style="color:var(--text-muted);">(ইংরেজি: ${meaningEn})</span>` : ''}</p>` : ''}
+        ${(pos || root) ? `<p style="margin:0 0 6px 0;">${pos ? `<strong>শব্দশ্রেণি:</strong> ${pos} (${wordType})` : ''}${pos && root ? ' | ' : ''}${root ? `<strong>মূলধাতু:</strong> ${root}` : ''}</p>` : ''}
+        ${frequency ? `<p style="margin:0 0 6px 0;"><strong>কুরআনে ব্যবহার:</strong> ${frequency} বার এসেছে।</p>` : ''}
+        ${verseCtx && verseCtx.text_ar ? `
+          <div style="margin-top:10px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:10px;">
+            <div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">সূরা ${this.escapeHtml(verseCtx.surah)} : আয়াত ${this.escapeHtml(verseCtx.ayah)}</div>
+            <div style="font-family:'Amiri',serif; font-size:18px; direction:rtl; text-align:right; color:var(--primary); margin-bottom:4px;">${this.escapeHtml(verseCtx.text_ar)}</div>
+            ${verseCtx.text_bn ? `<div style="font-size:12px; color:var(--text-secondary);">${this.escapeHtml(verseCtx.text_bn)}</div>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  async fetchTutorExplanation(payload) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+    try {
+      const res = await fetch('/api/tutor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('Non-JSON response from tutor endpoint');
+      }
+      const data = await res.json();
+      if (!data || data.success === false || !(data.explanation || data.answer)) {
+        throw new Error(data?.error || 'Empty tutor response');
+      }
+      return data.explanation || data.answer;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async askAITutor(question) {
     const word = this.vocabMap.get(this.activeWordId);
-    if (!word) return;
+    const ctx = this.activeTutorContext;
+    if (!word && !ctx) return;
+
+    const info = ctx || {
+      word,
+      token: word.lemma_ar,
+      meaningBn: word.primary_meaning_bn,
+      meaningEn: word.primary_meaning_en,
+      transliteration: word.transliteration,
+      root: word.root || '',
+      pos: word.pos,
+      wordType: word.word_type || 'শব্দ',
+      frequency: word.frequency_tokens,
+      verseContext: null
+    };
+    if (word && (!ctx || (ctx.word && ctx.word.id === word.id))) {
+      info.transliteration = word.transliteration;
+      info.frequency = word.frequency_tokens;
+    }
 
     const contentElem = document.getElementById('ai-tutor-content');
     if (!contentElem) return;
 
+    const cleanQ = (question || '').trim() || 'সহজ ভাষায় বুঝিয়ে বলুন';
     contentElem.innerHTML = `
       <div style="text-align:center; padding:20px; color:var(--text-muted);">
         <div style="font-size:24px; margin-bottom:8px;">⏳</div>
@@ -4457,38 +4556,24 @@ class QuranApp {
     `;
 
     try {
-      const res = await fetch('/api/tutor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          word_id: word.id,
-          lemma_ar: word.lemma_ar,
-          root: word.root,
-          pos: word.pos,
-          word_type: word.word_type,
-          meaning_bn: word.primary_meaning_bn,
-          meaning_en: word.primary_meaning_en,
-          user_question: question
-        })
+      const explanation = await this.fetchTutorExplanation({
+        word_id: info.word ? info.word.id : undefined,
+        lemma_ar: info.token,
+        root: info.root,
+        pos: info.pos,
+        word_type: info.wordType,
+        meaning_bn: info.meaningBn,
+        meaning_en: info.meaningEn,
+        verse_context: info.verseContext || undefined,
+        user_question: cleanQ
       });
-
-      if (!res.ok) throw new Error('API server returned error');
-      const data = await res.json();
-      contentElem.innerHTML = this.renderMarkdown(data.explanation || data.answer || 'দুঃখিত, কোনো উত্তর পাওয়া যায়নি।');
+      contentElem.innerHTML = this.renderMarkdown(explanation);
     } catch (err) {
-      // Deterministic Offline Rule-based fallback
-      contentElem.innerHTML = `
-        <div style="line-height:1.6;">
-          <p><strong>শব্দ:</strong> ${word.lemma_ar} (${word.transliteration || ''})</p>
-          <p><strong>অর্থ:</strong> ${word.primary_meaning_bn} (ইংরেজি: ${word.primary_meaning_en})</p>
-          <p><strong>শব্দশ্রেণি:</strong> ${word.pos} (${word.word_type || 'শব্দ'}) | <strong>মূলধাতু:</strong> ${word.root || 'নেই'}</p>
-          <p><strong>প্রাসঙ্গিক তাৎপর্য:</strong> এটি কুরআনে ${word.frequency_tokens} বার এসেছে। আয়াতে এর ব্যবহার অনুধাবন করতে শব্দটির মূল অর্থ স্মরণে রাখুন।</p>
-        </div>
-      `;
+      contentElem.innerHTML = this.renderTutorServerNotice(info);
     }
   }
 
-  askAITutorForWord(token, meaningBn = '', root = '', surah = null, ayah = null) {
+  async askAITutorForWord(token, meaningBn = '', root = '', surah = null, ayah = null) {
     this.closeModal('word-inspector-modal');
     const contentElem = document.getElementById('ai-tutor-content');
     const titleElem = document.getElementById('ai-tutor-title');
@@ -4516,36 +4601,35 @@ class QuranApp {
       };
     }
 
-    fetch('/api/tutor', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const info = {
+      word: null,
+      token,
+      meaningBn,
+      root,
+      surah,
+      ayah,
+      verseContext
+    };
+    this.activeTutorContext = info;
+
+    try {
+      const explanation = await this.fetchTutorExplanation({
         lemma_ar: token,
         meaning_bn: meaningBn,
         root: root,
         verse_context: verseContext,
-        user_question: surah && ayah ? `সূরা ${surah}, আয়াত ${ayah}-এ "${token}" শব্দের অর্থ ও প্রাসঙ্গিক রূপতত্ত্ব বুঝিয়ে বলুন।` : `"${token}" শব্দের কুরআনিক ব্যাকরণ ও অর্থ ব্যাখ্যা করুন।`
-      })
-    })
-    .then(res => res.json())
-    .then(data => {
+        user_question: surah && ayah
+          ? `সূরা ${surah}, আয়াত ${ayah}-এ "${token}" শব্দের অর্থ ও প্রাসঙ্গিক রূপতত্ত্ব বুঝিয়ে বলুন।`
+          : `"${token}" শব্দের কুরআনিক ব্যাকরণ ও অর্থ ব্যাখ্যা করুন।`
+      });
       if (contentElem) {
-        const text = data.explanation || 'দুঃখিত, কোনো বিশ্লেষণ পাওয়া যায়নি।';
-        contentElem.innerHTML = this.formatMarkdown(text);
+        contentElem.innerHTML = this.renderMarkdown(explanation);
       }
-    })
-    .catch(() => {
+    } catch (err) {
       if (contentElem) {
-        contentElem.innerHTML = `
-          <div style="line-height:1.6;">
-            <p><strong>শব্দ:</strong> ${token}</p>
-            ${meaningBn ? `<p><strong>অর্থ:</strong> ${meaningBn}</p>` : ''}
-            ${root ? `<p><strong>মূলধাতু:</strong> ${root}</p>` : ''}
-            <p>এটি কুরআনিক পাঠে একটি গুরুত্বপূর্ণ পদ। আয়াতে এর অর্থ পূর্ণাঙ্গ বাক্যপ্রেক্ষাপটের সাথে সংযুক্ত।</p>
-          </div>
-        `;
+        contentElem.innerHTML = this.renderTutorServerNotice(info);
       }
-    });
+    }
   }
 
   // ================= 8. STATUS WORDS MODAL =================
@@ -4658,8 +4742,19 @@ class QuranApp {
     this.renderHome();
   }
 
+  notifyNoArabicVoiceOnce() {
+    if (this._shownNoArabicVoiceHint) return;
+    this._shownNoArabicVoiceHint = true;
+    this.showToast(
+      'এই ফোনে আরবি ভয়েস (Arabic TTS) ইনস্টল করা নেই — উচ্চারণ ডিফল্ট ভয়েসে শোনানো হচ্ছে।',
+      'error',
+      4800
+    );
+  }
+
   playPronunciation(text, onEnd, onError) {
     if (!('speechSynthesis' in window)) {
+      this.notifyNoArabicVoiceOnce();
       if (typeof onError === 'function') onError();
       return;
     }
@@ -4668,10 +4763,29 @@ class QuranApp {
       // Remove diacritics tatweel/special formatting if necessary for cleaner synthesis
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ar-SA';
+      const findArabicVoice = (voices) => voices.find(
+        v => (v.lang && v.lang.toLowerCase().startsWith('ar')) ||
+             (v.name && v.name.toLowerCase().includes('arabic'))
+      );
+
       try {
         const voices = window.speechSynthesis.getVoices();
-        const arVoice = voices.find(v => v.lang && (v.lang.startsWith('ar') || v.lang.toLowerCase().includes('arabic')));
-        if (arVoice) u.voice = arVoice;
+        const arVoice = findArabicVoice(voices);
+        if (arVoice) {
+          u.voice = arVoice;
+        } else if (voices.length > 0) {
+          this.notifyNoArabicVoiceOnce();
+        } else {
+          // Some mobile WebViews load voices asynchronously on first call
+          setTimeout(() => {
+            try {
+              const delayedVoices = window.speechSynthesis.getVoices();
+              if (!findArabicVoice(delayedVoices)) {
+                this.notifyNoArabicVoiceOnce();
+              }
+            } catch (e) {}
+          }, 700);
+        }
       } catch (ve) {}
       u.rate = 0.82;
       u.onend = () => {
@@ -4689,11 +4803,47 @@ class QuranApp {
   }
 
   exportDataFile() {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(this.srs.exportData());
-    const dl = document.createElement('a');
-    dl.setAttribute("href", dataStr);
-    dl.setAttribute("download", `quran-vocab-backup-${new Date().toISOString().slice(0, 10)}.json`);
-    dl.click();
+    const jsonStr = this.srs.exportData();
+    const filename = `quran-vocab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+    // Inside Android APK WebView: write directly to Downloads folder via AndroidBridge
+    if (typeof window !== 'undefined' && window.AndroidBridge && typeof window.AndroidBridge.saveBackupJson === 'function') {
+      try {
+        const savedName = window.AndroidBridge.saveBackupJson(filename, jsonStr);
+        if (savedName === '__PENDING_PERMISSION__') {
+          return;
+        }
+        if (savedName) {
+          this.showToast(`ব্যাকআপ Downloads ফোল্ডারে সেভ হয়েছে: ${savedName}`, 'success', 4200);
+          return;
+        }
+      } catch (err) {
+        console.warn('[Backup Export] AndroidBridge error:', err);
+      }
+      this.showToast('ফোনে ব্যাকআপ ফাইল সেভ করা যায়নি।', 'error');
+      return;
+    }
+
+    // Standard Web Browser: download via Blob URL (or data URI fallback)
+    try {
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const dl = document.createElement('a');
+      dl.setAttribute('href', blobUrl);
+      dl.setAttribute('download', filename);
+      document.body.appendChild(dl);
+      dl.click();
+      document.body.removeChild(dl);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+      this.showToast(`ব্যাকআপ ফাইল ডাউনলোড হয়েছে: ${filename}`, 'success', 3800);
+    } catch (e) {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonStr);
+      const dl = document.createElement('a');
+      dl.setAttribute('href', dataStr);
+      dl.setAttribute('download', filename);
+      dl.click();
+      this.showToast(`ব্যাকআপ ফাইল ডাউনলোড হয়েছে: ${filename}`, 'success', 3800);
+    }
   }
 
   triggerImport() {
@@ -4701,18 +4851,73 @@ class QuranApp {
     if (inp) inp.click();
   }
 
+  formatBackupDateBn(isoStr) {
+    if (!isoStr) return 'অজানা তারিখ';
+    try {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleDateString('bn-BD', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (e) {
+      return String(isoStr).slice(0, 16).replace('T', ' ');
+    }
+  }
+
   handleFileImport(event) {
-    const file = event.target.files[0];
+    const inputEl = event.target;
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
     if (!file) return;
+
     const reader = new FileReader();
     reader.onload = (e) => {
-      const ok = this.srs.importData(e.target.result);
-      if (ok) {
-        this.showToast('ডেটা সফলভাবে রিস্টোর হয়েছে! রিলোড হচ্ছে...');
-        setTimeout(() => window.location.reload(), 900);
-      } else {
-        this.showToast('ডেটা রিস্টোর ব্যর্থ হয়েছে। সঠিক ব্যাকআপ ফাইল নির্বাচন করুন।', 'error');
+      if (inputEl) inputEl.value = '';
+      const rawText = e.target.result;
+      let parsed = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        this.showToast('ডেটা রিস্টোর ব্যর্থ হয়েছে। সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন।', 'error');
+        return;
       }
+
+      if (!parsed || typeof parsed !== 'object' || !parsed.records || typeof parsed.records !== 'object') {
+        this.showToast('ব্যাকআপ ফাইলের ফরম্যাট সঠিক নয়। অনুগ্রহ করে বৈধ কুরআনিক শব্দকোষ ব্যাকআপ দিন।', 'error');
+        return;
+      }
+
+      const backupRecords = Object.values(parsed.records);
+      const backupLearnedCount = backupRecords.filter(r => r && r.state && r.state !== 'NEW').length;
+      const backupDay = Math.min(90, Math.max(1, parseInt(parsed.currentDay, 10) || 1));
+      const exportDateLabel = this.formatBackupDateBn(parsed.exportedAt);
+      const currentLearnedCount = this.srs.getActiveLearnedWords(this.vocab).length;
+
+      this.openConfirmModal({
+        title: 'ব্যাকআপ থেকে ডেটা রিস্টোর করবেন?',
+        desc: `এই ব্যাকআপ ফাইলটি ইমপোর্ট করলে আপনার বর্তমান অগ্রগতি (${currentLearnedCount}টি শেখা শব্দ) প্রতিস্থাপিত হবে।\nব্যাকআপের তারিখ: ${exportDateLabel} • শেখা শব্দ: ${backupLearnedCount}টি (দিন ${backupDay})।`,
+        stayText: 'বাতিল করুন',
+        leaveText: 'হ্যাঁ, রিস্টোর করুন',
+        danger: true,
+        progress: {
+          label: `ব্যাকআপ: ${backupLearnedCount}টি শেখা শব্দ • দিন ${backupDay}`,
+          pct: Math.min(100, Math.round((backupLearnedCount / Math.max(1, this.vocab.length || 2000)) * 100)),
+          savedText: `📅 ব্যাকআপ তৈরির সময়: ${exportDateLabel}`
+        },
+        onAccept: async () => {
+          const ok = this.srs.importData(rawText);
+          if (ok) {
+            await this.srs.flushStorage();
+            this.showToast('ডেটা সফলভাবে রিস্টোর হয়েছে! রিলোড হচ্ছে...');
+            setTimeout(() => window.location.reload(), 900);
+          } else {
+            this.showToast('ডেটা রিস্টোর ব্যর্থ হয়েছে। সঠিক ব্যাকআপ ফাইল নির্বাচন করুন।', 'error');
+          }
+        }
+      });
     };
     reader.readAsText(file);
   }
@@ -4724,8 +4929,9 @@ class QuranApp {
       stayText: 'বাতিল করুন',
       leaveText: 'হ্যাঁ, রিসেট করুন',
       danger: true,
-      onAccept: () => {
+      onAccept: async () => {
         this.srs.resetAll();
+        await this.srs.flushStorage();
         this.showToast('শিখন অগ্রগতি রিসেট করা হয়েছে। দিন ১-এ ফিরে যাওয়া হচ্ছে...');
         setTimeout(() => window.location.reload(), 900);
       }
@@ -4777,7 +4983,8 @@ class QuranApp {
   }
 
   renderMarkdown(text) {
-    return text
+    return this.escapeHtml(text)
+      .replace(/^###\s+(.+)$/gm, '<strong style="font-size:15px; color:var(--primary); display:block; margin-bottom:6px;">$1</strong>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/`([^`]+)`/g, '<code style="background:var(--surface); padding:2px 4px; border-radius:4px;">$1</code>')

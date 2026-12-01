@@ -58,21 +58,35 @@ jobs:
           fi
           chmod +x gradlew
 
-      - name: 🔑 Generate Release Keystore (if not present)
+      - name: 🔑 Configure Release Keystore (from GitHub Secrets)
         run: |
-          cd android/app
-          if [ ! -f release.keystore ]; then
-            echo "Generating self-signed release keystore for APK signing..."
-            keytool -genkeypair -v \
-              -keystore release.keystore \
-              -alias quranvocab \
-              -keypass quranvocab123 \
-              -storepass quranvocab123 \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=QuranVocab, OU=App, O=QuranVocab, L=Dhaka, ST=Dhaka, C=BD"
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ] || [ -z "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" ]; then
+            echo "::error::Missing release signing secrets! Configure ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (plus optional ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD) in GitHub Repository Secrets so every release APK is signed with the same persistent keystore."
+            exit 1
           fi
+
+          cd android/app
+          KEYSTORE_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
+          if [ -z "$KEYSTORE_ALIAS" ]; then
+            KEYSTORE_ALIAS="quranvocab"
+          fi
+
+          KEYSTORE_PASS="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          KEY_PASS="${{ secrets.ANDROID_KEY_PASSWORD }}"
+          if [ -z "$KEY_PASS" ]; then
+            KEY_PASS="$KEYSTORE_PASS"
+          fi
+
+          echo "::add-mask::$KEYSTORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+
+          echo "Decoding persistent release keystore from GitHub Secret..."
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+          echo "ANDROID_KEYSTORE_PATH=release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
 
       - name: 🏗️ Build Android APKs (Debug & Release)
         run: |
@@ -107,15 +121,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: build-output/*.apk
-          name: "কুরআনিক শব্দকোষ ${{ github.ref_name || 'v1.0.0' }}"
+          name: "কুরআনিক শব্দকোষ ${{ github.ref_name || 'v1.1.0' }}"
           body: |
             ## 📱 কুরআনিক শব্দকোষ অ্যান্ড্রয়েড অ্যাপ (APK)
             
             এই রিলিজের APK ফাইলটি ডাউনলোড করে আপনার অ্যান্ড্রয়েড ফোনে সরাসরি ইনস্টল করতে পারবেন।
             
             ### 📥 ডাউনলোড লিংক:
-            - **[Quran-Vocab-release.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name || 'v1.0.0' }}/Quran-Vocab-release.apk)** (রেকমেন্ডেড ইনস্টলযোগ্য APK)
-            - **[Quran-Vocab-debug.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name || 'v1.0.0' }}/Quran-Vocab-debug.apk)** (ডেভেলপার ডেবগ APK)
+            - **[Quran-Vocab-release.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name || 'v1.1.0' }}/Quran-Vocab-release.apk)** (রেকমেন্ডেড ইনস্টলযোগ্য APK)
+            - **[Quran-Vocab-debug.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name || 'v1.1.0' }}/Quran-Vocab-debug.apk)** (ডেভেলপার ডেবগ APK)
             
             ### 📲 ইনস্টল করার নিয়ম:
             1. ডাউনলোড হওয়া `.apk` ফাইলে চাপ দিন।
