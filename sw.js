@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'quran-v15';
+const CACHE_VERSION = 'quran-v16';
 const STATIC_ASSETS = [
   './',
   './index.html',

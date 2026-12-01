@@ -18,16 +18,31 @@
     "surah_count": 113,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 5
-      },
-      {
-        "surah": 1,
-        "ayah": 7
-      },
-      {
         "surah": 2,
-        "ayah": 3
+        "ayah": 15,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "وَيَمُدُّهُمْ"
+      },
+      {
+        "surah": 1,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "وَإِيَّاكَ"
+      },
+      {
+        "surah": 1,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "وَلَا"
       }
     ],
     "morphology": {
@@ -67,16 +82,31 @@
     "surah_count": 95,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 3
+        "surah": 85,
+        "ayah": 20,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "مِن"
+      },
+      {
+        "surah": 88,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "مِنْ"
       },
       {
         "surah": 2,
-        "ayah": 4
-      },
-      {
-        "surah": 2,
-        "ayah": 5
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "مِّن"
       }
     ],
     "morphology": {
@@ -115,16 +145,31 @@
     "surah_count": 103,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 105,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "بِأَصْحَٰبِ"
       },
       {
         "surah": 2,
-        "ayah": 3
+        "ayah": 42,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "بِٱلْبَٰطِلِ"
       },
       {
         "surah": 2,
-        "ayah": 4
+        "ayah": 45,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "بِٱلصَّبْرِ"
       }
     ],
     "morphology": {
@@ -163,16 +208,31 @@
     "surah_count": 104,
     "example_references": [
       {
+        "surah": 2,
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "لِّلْمُتَّقِينَ"
+      },
+      {
+        "surah": 2,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "وَلَهُمْ"
+      },
+      {
         "surah": 1,
-        "ayah": 2
-      },
-      {
-        "surah": 2,
-        "ayah": 2
-      },
-      {
-        "surah": 2,
-        "ayah": 7
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لِلَّهِ"
       }
     ],
     "morphology": {
@@ -211,16 +271,32 @@
     "surah_count": 102,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 3
+        "surah": 87,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1,
+          7
+        ],
+        "matched_form_ar": "مَا"
       },
       {
-        "surah": 2,
-        "ayah": 4
+        "surah": 36,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "مَّآ"
       },
       {
-        "surah": 2,
-        "ayah": 8
+        "surah": 100,
+        "ayah": 10,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "مَا"
       }
     ],
     "morphology": {
@@ -259,16 +335,31 @@
     "surah_count": 97,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 6
+        "surah": 3,
+        "ayah": 51,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّ"
       },
       {
         "surah": 2,
-        "ayah": 11
+        "ayah": 199,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "إِنَّ"
       },
       {
         "surah": 2,
-        "ayah": 12
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّ"
       }
     ],
     "morphology": {
@@ -309,15 +400,30 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 65,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "فِى"
       },
       {
-        "surah": 2,
-        "ayah": 10
+        "surah": 11,
+        "ayah": 37,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "فِى"
       },
       {
-        "surah": 2,
-        "ayah": 11
+        "surah": 104,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "فِى"
       }
     ],
     "morphology": {
@@ -355,16 +461,31 @@
     "surah_count": 94,
     "example_references": [
       {
+        "surah": 21,
+        "ayah": 95,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "لَا"
+      },
+      {
+        "surah": 2,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "لَا"
+      },
+      {
         "surah": 1,
-        "ayah": 7
-      },
-      {
-        "surah": 2,
-        "ayah": 2
-      },
-      {
-        "surah": 2,
-        "ayah": 6
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "وَلَا"
       }
     ],
     "morphology": {
@@ -401,15 +522,30 @@
     "example_references": [
       {
         "surah": 1,
-        "ayah": 1
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱللَّهِ"
       },
       {
         "surah": 1,
-        "ayah": 2
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لِلَّهِ"
       },
       {
         "surah": 2,
-        "ayah": 7
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱللَّهُ"
       }
     ],
     "morphology": {
@@ -453,16 +589,31 @@
     "surah_count": 93,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 7
+        "surah": 36,
+        "ayah": 70,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "عَلَى"
       },
       {
         "surah": 2,
-        "ayah": 5
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "عَلَىٰ"
       },
       {
-        "surah": 2,
-        "ayah": 6
+        "surah": 29,
+        "ayah": 30,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "عَلَى"
       }
     ],
     "morphology": {
@@ -500,16 +651,32 @@
     "surah_count": 88,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 7
+        "surah": 78,
+        "ayah": 3,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "ٱلَّذِى"
+      },
+      {
+        "surah": 107,
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلَّذِى"
       },
       {
         "surah": 2,
-        "ayah": 3
-      },
-      {
-        "surah": 2,
-        "ayah": 4
+        "ayah": 21,
+        "match_type": "exact",
+        "token_indices": [
+          4,
+          6
+        ],
+        "matched_form_ar": "ٱلَّذِى"
       }
     ],
     "morphology": {
@@ -547,16 +714,31 @@
     "surah_count": 86,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 20
+        "surah": 102,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَتَرَوُنَّهَا"
       },
       {
-        "surah": 2,
-        "ayah": 45
+        "surah": 104,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَيُنۢبَذَنَّ"
       },
       {
-        "surah": 2,
-        "ayah": 64
+        "surah": 102,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَتُسْـَٔلُنَّ"
       }
     ],
     "morphology": {
@@ -593,15 +775,31 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 8
+        "ayah": 131,
+        "match_type": "exact",
+        "token_indices": [
+          1,
+          5
+        ],
+        "matched_form_ar": "قَالَ"
       },
       {
-        "surah": 2,
-        "ayah": 11
+        "surah": 18,
+        "ayah": 64,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "قَالَ"
       },
       {
-        "surah": 2,
-        "ayah": 13
+        "surah": 18,
+        "ayah": 69,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "قَالَ"
       }
     ],
     "morphology": {
@@ -642,15 +840,30 @@
     "example_references": [
       {
         "surah": 1,
-        "ayah": 2
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "رَبِّ"
       },
       {
-        "surah": 2,
-        "ayah": 5
+        "surah": 6,
+        "ayah": 162,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "رَبِّ"
       },
       {
-        "surah": 2,
-        "ayah": 21
+        "surah": 7,
+        "ayah": 61,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "رَّبِّ"
       }
     ],
     "morphology": {
@@ -691,16 +904,31 @@
     "surah_count": 82,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 4
+        "surah": 15,
+        "ayah": 38,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِلَىٰ"
       },
       {
-        "surah": 2,
-        "ayah": 14
+        "surah": 37,
+        "ayah": 144,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "إِلَىٰ"
       },
       {
-        "surah": 2,
-        "ayah": 28
+        "surah": 7,
+        "ayah": 135,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "إِلَىٰٓ"
       }
     ],
     "morphology": {
@@ -739,16 +967,31 @@
     "surah_count": 79,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 9
+        "surah": 88,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "إِلَّا"
       },
       {
         "surah": 2,
-        "ayah": 26
+        "ayah": 9,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "إِلَّآ"
       },
       {
         "surah": 2,
-        "ayah": 32
+        "ayah": 32,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "إِلَّا"
       }
     ],
     "morphology": {
@@ -787,16 +1030,31 @@
     "surah_count": 74,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 23
+        "surah": 96,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "إِن"
       },
       {
-        "surah": 2,
-        "ayah": 24
+        "surah": 83,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "إِنَّ"
       },
       {
-        "surah": 2,
-        "ayah": 31
+        "surah": 67,
+        "ayah": 25,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "إِن"
       }
     ],
     "morphology": {
@@ -834,16 +1092,31 @@
     "surah_count": 78,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 26
+        "surah": 79,
+        "ayah": 26,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّ"
       },
       {
         "surah": 2,
-        "ayah": 27
+        "ayah": 77,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "أَنَّ"
       },
       {
-        "surah": 2,
-        "ayah": 67
+        "surah": 86,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِن"
       }
     ],
     "morphology": {
@@ -882,16 +1155,32 @@
     "surah_count": 84,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 18
+        "surah": 101,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "فَأَمَّا"
+      },
+      {
+        "surah": 36,
+        "ayah": 29,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "فَإِذَا"
       },
       {
         "surah": 2,
-        "ayah": 22
-      },
-      {
-        "surah": 2,
-        "ayah": 26
+        "ayah": 37,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          5
+        ],
+        "matched_form_ar": "فَتَلَقَّىٰٓ"
       }
     ],
     "morphology": {
@@ -930,16 +1219,31 @@
     "surah_count": 78,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 3,
+        "ayah": 82,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "ذَٰلِكَ"
+      },
+      {
+        "surah": 70,
+        "ayah": 44,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "ذَٰلِكَ"
       },
       {
         "surah": 2,
-        "ayah": 49
-      },
-      {
-        "surah": 2,
-        "ayah": 52
+        "ayah": 52,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "ذَٰلِكَ"
       }
     ],
     "morphology": {
@@ -977,16 +1281,31 @@
     "surah_count": 74,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 13
+        "surah": 56,
+        "ayah": 68,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "أَفَرَءَيْتُمُ"
       },
       {
-        "surah": 2,
-        "ayah": 30
+        "surah": 56,
+        "ayah": 71,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "أَفَرَءَيْتُمُ"
       },
       {
-        "surah": 2,
-        "ayah": 33
+        "surah": 78,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "أَلَمْ"
       }
     ],
     "morphology": {
@@ -1026,16 +1345,31 @@
     "surah_count": 78,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 36
+        "surah": 102,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "عَنِ"
       },
       {
-        "surah": 2,
-        "ayah": 48
+        "surah": 83,
+        "ayah": 15,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "عَن"
       },
       {
-        "surah": 2,
-        "ayah": 52
+        "surah": 79,
+        "ayah": 40,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "عَنِ"
       }
     ],
     "morphology": {
@@ -1076,16 +1410,31 @@
     "surah_count": 79,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 11
+        "surah": 113,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "إِذَا"
       },
       {
-        "surah": 2,
-        "ayah": 13
+        "surah": 81,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "إِذَا"
       },
       {
-        "surah": 2,
-        "ayah": 14
+        "surah": 82,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "إِذَا"
       }
     ],
     "morphology": {
@@ -1125,15 +1474,30 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 3
+        "ayah": 82,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ءَامَنُوا۟"
+      },
+      {
+        "surah": 3,
+        "ayah": 57,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "ءَامَنُوا۟"
       },
       {
         "surah": 2,
-        "ayah": 4
-      },
-      {
-        "surah": 2,
-        "ayah": 6
+        "ayah": 3,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "يُؤْمِنُونَ"
       }
     ],
     "morphology": {
@@ -1179,16 +1543,31 @@
     "surah_count": 79,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 6
+        "surah": 89,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَمْ"
       },
       {
-        "surah": 2,
-        "ayah": 24
+        "surah": 55,
+        "ayah": 56,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "لَمْ"
       },
       {
-        "surah": 2,
-        "ayah": 33
+        "surah": 55,
+        "ayah": 74,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "لَمْ"
       }
     ],
     "morphology": {
@@ -1226,16 +1605,31 @@
     "surah_count": 67,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 25
+        "surah": 79,
+        "ayah": 26,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّ"
       },
       {
         "surah": 2,
-        "ayah": 26
+        "ayah": 77,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "أَنَّ"
       },
       {
-        "surah": 2,
-        "ayah": 46
+        "surah": 86,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِن"
       }
     ],
     "morphology": {
@@ -1273,16 +1667,31 @@
     "surah_count": 66,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 25
+        "surah": 3,
+        "ayah": 138,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "هَٰذَا"
       },
       {
-        "surah": 2,
-        "ayah": 26
+        "surah": 36,
+        "ayah": 48,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "هَٰذَا"
       },
       {
-        "surah": 2,
-        "ayah": 31
+        "surah": 18,
+        "ayah": 62,
+        "match_type": "exact",
+        "token_indices": [
+          10
+        ],
+        "matched_form_ar": "هَٰذَا"
       }
     ],
     "morphology": {
@@ -1318,16 +1727,33 @@
     "surah_count": 73,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 13
+        "surah": 96,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          4
+        ],
+        "matched_form_ar": "عَلَّمَ"
+      },
+      {
+        "surah": 102,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          2,
+          3
+        ],
+        "matched_form_ar": "تَعْلَمُونَ"
       },
       {
         "surah": 2,
-        "ayah": 22
-      },
-      {
-        "surah": 2,
-        "ayah": 26
+        "ayah": 103,
+        "match_type": "exact",
+        "token_indices": [
+          11
+        ],
+        "matched_form_ar": "يَعْلَمُونَ"
       }
     ],
     "morphology": {
@@ -1369,16 +1795,31 @@
     "surah_count": 80,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 11
+        "surah": 88,
+        "ayah": 20,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلْأَرْضِ"
       },
       {
-        "surah": 2,
-        "ayah": 22
+        "surah": 18,
+        "ayah": 84,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "ٱلْأَرْضِ"
       },
       {
-        "surah": 2,
-        "ayah": 27
+        "surah": 36,
+        "ayah": 33,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "ٱلْأَرْضُ"
       }
     ],
     "morphology": {
@@ -1418,16 +1859,31 @@
     "surah_count": 61,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 4
+        "surah": 3,
+        "ayah": 143,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "قَبْلِ"
       },
       {
-        "surah": 2,
-        "ayah": 21
+        "surah": 15,
+        "ayah": 27,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "قَبْلُ"
       },
       {
-        "surah": 2,
-        "ayah": 25
+        "surah": 19,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          10
+        ],
+        "matched_form_ar": "قَبْلُ"
       }
     ],
     "morphology": {
@@ -1463,16 +1919,31 @@
     "surah_count": 76,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 19
+        "surah": 86,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "وَٱلسَّمَآءِ"
       },
       {
-        "surah": 2,
-        "ayah": 22
+        "surah": 82,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "ٱلسَّمَآءُ"
       },
       {
-        "surah": 2,
-        "ayah": 29
+        "surah": 85,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "وَٱلسَّمَآءِ"
       }
     ],
     "morphology": {
@@ -1516,16 +1987,32 @@
     "surah_count": 66,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 19
+        "surah": 32,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "جَعَلَ"
       },
       {
-        "surah": 2,
-        "ayah": 22
+        "surah": 25,
+        "ayah": 47,
+        "match_type": "exact",
+        "token_indices": [
+          2,
+          8
+        ],
+        "matched_form_ar": "جَعَلَ"
       },
       {
-        "surah": 2,
-        "ayah": 30
+        "surah": 78,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "نَجْعَلِ"
       }
     ],
     "morphology": {
@@ -1566,16 +2053,31 @@
     "surah_count": 70,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 55
+        "surah": 89,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "تَرَ"
       },
       {
-        "surah": 2,
-        "ayah": 144
+        "surah": 105,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "تَرَ"
       },
       {
-        "surah": 2,
-        "ayah": 165
+        "surah": 81,
+        "ayah": 23,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "رَءَاهُ"
       }
     ],
     "morphology": {
@@ -1616,16 +2118,31 @@
     "surah_count": 62,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 6
+        "surah": 19,
+        "ayah": 77,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "كَفَرَ"
       },
       {
-        "surah": 2,
-        "ayah": 26
+        "surah": 84,
+        "ayah": 22,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "كَفَرُوا۟"
       },
       {
-        "surah": 2,
-        "ayah": 28
+        "surah": 90,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "كَفَرُوا۟"
       }
     ],
     "morphology": {
@@ -1667,16 +2184,31 @@
     "surah_count": 75,
     "example_references": [
       {
+        "surah": 101,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "يَوْمَ"
+      },
+      {
+        "surah": 79,
+        "ayah": 46,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "يَوْمَ"
+      },
+      {
         "surah": 1,
-        "ayah": 4
-      },
-      {
-        "surah": 2,
-        "ayah": 8
-      },
-      {
-        "surah": 2,
-        "ayah": 48
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "يَوْمِ"
       }
     ],
     "morphology": {
@@ -1714,16 +2246,31 @@
     "surah_count": 61,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 87
+        "surah": 16,
+        "ayah": 113,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "رَسُولٌ"
       },
       {
-        "surah": 2,
-        "ayah": 98
+        "surah": 81,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "رَسُولٍ"
       },
       {
-        "surah": 2,
-        "ayah": 101
+        "surah": 91,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "رَسُولُ"
       }
     ],
     "morphology": {
@@ -1764,16 +2311,31 @@
     "surah_count": 66,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 25
+        "surah": 99,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "يَعْمَلْ"
       },
       {
         "surah": 2,
-        "ayah": 62
+        "ayah": 82,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "وَعَمِلُوا۟"
       },
       {
-        "surah": 2,
-        "ayah": 74
+        "surah": 3,
+        "ayah": 22,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "أَعْمَٰلُهُمْ"
       }
     ],
     "morphology": {
@@ -1811,16 +2373,32 @@
     "surah_count": 50,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 4
+        "surah": 16,
+        "ayah": 24,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "أَنزَلَ"
+      },
+      {
+        "surah": 42,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "أَنزَلَ"
       },
       {
         "surah": 2,
-        "ayah": 22
-      },
-      {
-        "surah": 2,
-        "ayah": 41
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          3,
+          6
+        ],
+        "matched_form_ar": "أُنزِلَ"
       }
     ],
     "morphology": {
@@ -1864,16 +2442,31 @@
     "surah_count": 73,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 20
+        "surah": 83,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "كُلُّ"
       },
       {
-        "surah": 2,
-        "ayah": 29
+        "surah": 97,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "كُلِّ"
       },
       {
-        "surah": 2,
-        "ayah": 31
+        "surah": 18,
+        "ayah": 84,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "كُلِّ"
       }
     ],
     "morphology": {
@@ -1914,16 +2507,31 @@
     "surah_count": 55,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 54
+        "surah": 36,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "قَوْمٌ"
       },
       {
-        "surah": 2,
-        "ayah": 60
+        "surah": 50,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "قَوْمُ"
       },
       {
-        "surah": 2,
-        "ayah": 67
+        "surah": 7,
+        "ayah": 159,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "قَوْمِ"
       }
     ],
     "morphology": {
@@ -1970,16 +2578,31 @@
     "surah_count": 54,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 27
+        "surah": 79,
+        "ayah": 30,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "بَعْدَ"
+      },
+      {
+        "surah": 98,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "بَعْدِ"
       },
       {
         "surah": 2,
-        "ayah": 51
-      },
-      {
-        "surah": 2,
-        "ayah": 52
+        "ayah": 209,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "بَعْدِ"
       }
     ],
     "morphology": {
@@ -2015,16 +2638,31 @@
     "surah_count": 62,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 71
+        "surah": 15,
+        "ayah": 61,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "جَآءَ"
       },
       {
-        "surah": 2,
-        "ayah": 87
+        "surah": 11,
+        "ayah": 82,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "جَآءَ"
       },
       {
-        "surah": 2,
-        "ayah": 89
+        "surah": 12,
+        "ayah": 72,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "جَآءَ"
       }
     ],
     "morphology": {
@@ -2062,16 +2700,31 @@
     "surah_count": 52,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 6
+        "surah": 47,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "هُدًى"
+      },
+      {
+        "surah": 20,
+        "ayah": 50,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "هَدَىٰ"
       },
       {
         "surah": 2,
-        "ayah": 26
-      },
-      {
-        "surah": 2,
-        "ayah": 142
+        "ayah": 16,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "بِٱلْهُدَىٰ"
       }
     ],
     "morphology": {
@@ -2114,15 +2767,30 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 43
+        "ayah": 53,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ءَاتَيْنَا"
       },
       {
-        "surah": 2,
-        "ayah": 53
+        "surah": 3,
+        "ayah": 148,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "فَـَٔاتَىٰهُمُ"
       },
       {
-        "surah": 2,
-        "ayah": 63
+        "surah": 18,
+        "ayah": 84,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "وَءَاتَيْنَٰهُ"
       }
     ],
     "morphology": {
@@ -2163,16 +2831,31 @@
     "surah_count": 68,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 7
+        "surah": 89,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "عَذَابٍ"
       },
       {
         "surah": 2,
-        "ayah": 10
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          10
+        ],
+        "matched_form_ar": "عَذَابٌ"
       },
       {
         "surah": 2,
-        "ayah": 49
+        "ayah": 10,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "عَذَابٌ"
       }
     ],
     "morphology": {
@@ -2212,16 +2895,31 @@
     "surah_count": 71,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 21
+        "surah": 96,
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "خَلَقَ"
       },
       {
-        "surah": 2,
-        "ayah": 29
+        "surah": 96,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "خَلَقَ"
       },
       {
-        "surah": 2,
-        "ayah": 228
+        "surah": 55,
+        "ayah": 14,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "خَلَقَ"
       }
     ],
     "morphology": {
@@ -2259,16 +2957,31 @@
     "surah_count": 47,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 8
+        "surah": 64,
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "مُّؤْمِنٌ"
       },
       {
-        "surah": 2,
-        "ayah": 91
+        "surah": 17,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "مُؤْمِنٌ"
       },
       {
-        "surah": 2,
-        "ayah": 93
+        "surah": 3,
+        "ayah": 121,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "ٱلْمُؤْمِنِينَ"
       }
     ],
     "morphology": {
@@ -2315,16 +3028,31 @@
     "surah_count": 59,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 39
+        "surah": 26,
+        "ayah": 128,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "ءَايَةً"
+      },
+      {
+        "surah": 29,
+        "ayah": 15,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "ءَايَةً"
       },
       {
         "surah": 2,
-        "ayah": 41
-      },
-      {
-        "surah": 2,
-        "ayah": 61
+        "ayah": 39,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "بِـَٔايَٰتِنَآ"
       }
     ],
     "morphology": {
@@ -2365,16 +3093,31 @@
     "surah_count": 53,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 20
+        "surah": 6,
+        "ayah": 149,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "شَآءَ"
       },
       {
-        "surah": 2,
-        "ayah": 35
+        "surah": 16,
+        "ayah": 9,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "شَآءَ"
       },
       {
-        "surah": 2,
-        "ayah": 58
+        "surah": 6,
+        "ayah": 41,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "شَآءَ"
       }
     ],
     "morphology": {
@@ -2417,16 +3160,31 @@
     "surah_count": 65,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 20
+        "surah": 78,
+        "ayah": 29,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "شَىْءٍ"
       },
       {
-        "surah": 2,
-        "ayah": 29
+        "surah": 85,
+        "ayah": 9,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "شَىْءٍ"
       },
       {
-        "surah": 2,
-        "ayah": 48
+        "surah": 20,
+        "ayah": 50,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "شَىْءٍ"
       }
     ],
     "morphology": {
@@ -2468,16 +3226,31 @@
     "surah_count": 48,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 55
+        "surah": 97,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "حَتَّىٰ"
       },
       {
-        "surah": 2,
-        "ayah": 102
+        "surah": 15,
+        "ayah": 99,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "حَتَّىٰ"
       },
       {
-        "surah": 2,
-        "ayah": 109
+        "surah": 17,
+        "ayah": 90,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "حَتَّىٰ"
       }
     ],
     "morphology": {
@@ -2515,16 +3288,31 @@
     "surah_count": 46,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 23
+        "surah": 53,
+        "ayah": 58,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "دُونِ"
+      },
+      {
+        "surah": 19,
+        "ayah": 81,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "دُونِ"
       },
       {
         "surah": 2,
-        "ayah": 94
-      },
-      {
-        "surah": 2,
-        "ayah": 107
+        "ayah": 107,
+        "match_type": "exact",
+        "token_indices": [
+          11
+        ],
+        "matched_form_ar": "دُونِ"
       }
     ],
     "morphology": {
@@ -2560,16 +3348,31 @@
     "surah_count": 62,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 9
+        "surah": 81,
+        "ayah": 14,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "نَفْسٌ"
       },
       {
-        "surah": 2,
-        "ayah": 44
+        "surah": 82,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "نَفْسٌ"
       },
       {
-        "surah": 2,
-        "ayah": 48
+        "surah": 86,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "نَفْسٍ"
       }
     ],
     "morphology": {
@@ -2610,16 +3413,31 @@
     "surah_count": 51,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 88
+        "surah": 85,
+        "ayah": 21,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "بَلْ"
+      },
+      {
+        "surah": 89,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "بَل"
       },
       {
         "surah": 2,
-        "ayah": 100
-      },
-      {
-        "surah": 2,
-        "ayah": 116
+        "ayah": 100,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "بَلْ"
       }
     ],
     "morphology": {
@@ -2655,16 +3473,31 @@
     "surah_count": 65,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 25
+        "surah": 76,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "جَنَّةً"
       },
       {
         "surah": 2,
-        "ayah": 35
+        "ayah": 82,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "ٱلْجَنَّةِ"
       },
       {
-        "surah": 2,
-        "ayah": 82
+        "surah": 18,
+        "ayah": 107,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "جَنَّٰتُ"
       }
     ],
     "morphology": {
@@ -2709,15 +3542,30 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلْكِتَٰبُ"
       },
       {
         "surah": 2,
-        "ayah": 44
+        "ayah": 53,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "ٱلْكِتَٰبَ"
       },
       {
         "surah": 2,
-        "ayah": 53
+        "ayah": 44,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "ٱلْكِتَٰبَ"
       }
     ],
     "morphology": {
@@ -2757,16 +3605,31 @@
     "surah_count": 52,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 39
+        "surah": 36,
+        "ayah": 14,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "فَكَذَّبُوهُمَا"
       },
       {
-        "surah": 2,
-        "ayah": 87
+        "surah": 67,
+        "ayah": 18,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "كَذَّبَ"
       },
       {
-        "surah": 3,
-        "ayah": 11
+        "surah": 26,
+        "ayah": 176,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "كَذَّبَ"
       }
     ],
     "morphology": {
@@ -2809,16 +3672,32 @@
     "surah_count": 52,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 23
+        "surah": 3,
+        "ayah": 38,
+        "match_type": "exact",
+        "token_indices": [
+          1,
+          14
+        ],
+        "matched_form_ar": "دَعَا"
       },
       {
-        "surah": 2,
-        "ayah": 61
+        "surah": 44,
+        "ayah": 22,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "فَدَعَا"
       },
       {
-        "surah": 2,
-        "ayah": 68
+        "surah": 24,
+        "ayah": 48,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "دُعُوٓا۟"
       }
     ],
     "morphology": {
@@ -2858,16 +3737,32 @@
     "surah_count": 57,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 26
+        "surah": 40,
+        "ayah": 55,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "حَقٌّ"
       },
       {
         "surah": 2,
-        "ayah": 42
+        "ayah": 42,
+        "match_type": "exact",
+        "token_indices": [
+          2,
+          5
+        ],
+        "matched_form_ar": "ٱلْحَقَّ"
       },
       {
         "surah": 2,
-        "ayah": 61
+        "ayah": 119,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "بِٱلْحَقِّ"
       }
     ],
     "morphology": {
@@ -2909,16 +3804,31 @@
     "surah_count": 41,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 21
+        "surah": 42,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "لَعَلَّ"
       },
       {
         "surah": 2,
-        "ayah": 52
+        "ayah": 56,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "لَعَلَّكُمْ"
       },
       {
-        "surah": 2,
-        "ayah": 53
+        "surah": 18,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "فَلَعَلَّكَ"
       }
     ],
     "morphology": {
@@ -2957,16 +3867,31 @@
     "surah_count": 42,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 21
+        "surah": 3,
+        "ayah": 131,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "وَٱتَّقُوا۟"
       },
       {
         "surah": 2,
-        "ayah": 24
+        "ayah": 179,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "تَتَّقُونَ"
       },
       {
         "surah": 2,
-        "ayah": 41
+        "ayah": 21,
+        "match_type": "exact",
+        "token_indices": [
+          10
+        ],
+        "matched_form_ar": "تَتَّقُونَ"
       }
     ],
     "morphology": {
@@ -3010,16 +3935,31 @@
     "surah_count": 35,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 24
+        "surah": 90,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "لَّن"
       },
       {
-        "surah": 2,
-        "ayah": 55
+        "surah": 3,
+        "ayah": 111,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "لَن"
       },
       {
-        "surah": 2,
-        "ayah": 61
+        "surah": 3,
+        "ayah": 177,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "لَن"
       }
     ],
     "morphology": {
@@ -3058,16 +3998,31 @@
     "surah_count": 24,
     "example_references": [
       {
-        "surah": 3,
-        "ayah": 44
+        "surah": 80,
+        "ayah": 18,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "أَىِّ"
       },
       {
-        "surah": 4,
-        "ayah": 11
+        "surah": 82,
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "أَىِّ"
       },
       {
-        "surah": 6,
-        "ayah": 19
+        "surah": 18,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "أَىُّ"
       }
     ],
     "morphology": {
@@ -3108,12 +4063,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 85,
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِذْ"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 79,
+        "ayah": 16,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِذْ"
+      },
+      {
+        "surah": 36,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "إِذْ"
       }
     ],
     "morphology": {
@@ -3151,12 +4125,32 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 19,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "إِنَّمَآ"
+      },
+      {
+        "surah": 3,
+        "ayah": 178,
+        "match_type": "exact",
+        "token_indices": [
+          4,
+          9
+        ],
+        "matched_form_ar": "أَنَّمَا"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 169,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّمَا"
       }
     ],
     "morphology": {
@@ -3195,11 +4189,30 @@
     "example_references": [
       {
         "surah": 1,
-        "ayah": 1
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلَّذِينَ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 6,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلَّذِينَ"
+      },
+      {
+        "surah": 2,
+        "ayah": 16,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلَّذِينَ"
       }
     ],
     "morphology": {
@@ -3237,12 +4250,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 104,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "ٱلَّتِى"
+      },
+      {
+        "surah": 3,
+        "ayah": 131,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "ٱلَّتِىٓ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 122,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "ٱلَّتِىٓ"
       }
     ],
     "morphology": {
@@ -3280,12 +4312,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 85,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "هُوَ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 163,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "هُوَ"
+      },
+      {
+        "surah": 2,
+        "ayah": 37,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "هُوَ"
       }
     ],
     "morphology": {
@@ -3323,12 +4374,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 20,
+        "ayah": 20,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "هِىَ"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 7,
+        "ayah": 107,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "هِىَ"
+      },
+      {
+        "surah": 7,
+        "ayah": 117,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "هِىَ"
       }
     ],
     "morphology": {
@@ -3366,12 +4436,32 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 36,
+        "ayah": 56,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "هُمْ"
+      },
+      {
+        "surah": 3,
+        "ayah": 163,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "هُمْ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 8,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "هُم"
       }
     ],
     "morphology": {
@@ -3409,12 +4499,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 88,
+        "ayah": 21,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "أَنتَ"
+      },
+      {
+        "surah": 79,
+        "ayah": 45,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "أَنتَ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 32,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "أَنتَ"
       }
     ],
     "morphology": {
@@ -3452,12 +4561,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 109,
+        "ayah": 3,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "أَنتُمْ"
+      },
+      {
+        "surah": 36,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "أَنتُمْ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 42,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "وَأَنتُمْ"
       }
     ],
     "morphology": {
@@ -3495,12 +4623,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 79,
+        "ayah": 24,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "أَنَا۠"
+      },
+      {
+        "surah": 108,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "إِنَّآ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 119,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِنَّآ"
       }
     ],
     "morphology": {
@@ -3538,12 +4685,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 2,
+        "ayah": 11,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "نَحْنُ"
+      },
+      {
+        "surah": 15,
+        "ayah": 15,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "نَحْنُ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 138,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "وَنَحْنُ"
       }
     ],
     "morphology": {
@@ -3582,12 +4748,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 87,
+        "ayah": 14,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "قَدْ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 92,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "وَلَقَدْ"
+      },
+      {
+        "surah": 2,
+        "ayah": 65,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "وَلَقَدْ"
       }
     ],
     "morphology": {
@@ -3626,12 +4811,32 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 102,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَوْ"
+      },
+      {
+        "surah": 67,
+        "ayah": 10,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "لَوْ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 103,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          9
+        ],
+        "matched_form_ar": "وَلَوْ"
       }
     ],
     "morphology": {
@@ -3669,12 +4874,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 8,
+        "ayah": 68,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "لَّوْلَا"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 12,
+        "ayah": 94,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "لَوْلَآ"
+      },
+      {
+        "surah": 24,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "لَّوْلَآ"
       }
     ],
     "morphology": {
@@ -3712,12 +4936,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 79,
+        "ayah": 18,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "هَل"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 88,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "هَلْ"
+      },
+      {
+        "surah": 55,
+        "ayah": 60,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "هَلْ"
       }
     ],
     "morphology": {
@@ -3755,12 +4998,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 88,
+        "ayah": 18,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "كَيْفَ"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 88,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "كَيْفَ"
+      },
+      {
+        "surah": 105,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          6
+        ],
+        "matched_form_ar": "كَيْفَ"
       }
     ],
     "morphology": {
@@ -3798,12 +5060,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 75,
+        "ayah": 10,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "أَيْنَ"
+      },
+      {
+        "surah": 6,
+        "ayah": 22,
+        "match_type": "exact",
+        "token_indices": [
+          7
+        ],
+        "matched_form_ar": "أَيْنَ"
       },
       {
         "surah": 2,
-        "ayah": 2
+        "ayah": 115,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "فَأَيْنَمَا"
       }
     ],
     "morphology": {
@@ -3841,12 +5122,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 12,
+        "ayah": 98,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "سَوْفَ"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 93,
+        "ayah": 5,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "وَلَسَوْفَ"
+      },
+      {
+        "surah": 4,
+        "ayah": 30,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "فَسَوْفَ"
       }
     ],
     "morphology": {
@@ -3884,12 +5184,31 @@
     "surah_count": 20,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 55,
+        "ayah": 31,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "سَنَفْرُغُ"
       },
       {
-        "surah": 2,
-        "ayah": 2
+        "surah": 3,
+        "ayah": 12,
+        "match_type": "exact",
+        "token_indices": [
+          3
+        ],
+        "matched_form_ar": "سَتُغْلَبُونَ"
+      },
+      {
+        "surah": 7,
+        "ayah": 180,
+        "match_type": "exact",
+        "token_indices": [
+          10
+        ],
+        "matched_form_ar": "سَيُجْزَوْنَ"
       }
     ],
     "morphology": {
@@ -3925,16 +5244,31 @@
     "surah_count": 18,
     "example_references": [
       {
-        "surah": 1,
-        "ayah": 1
+        "surah": 36,
+        "ayah": 52,
+        "match_type": "exact",
+        "token_indices": [
+          9
+        ],
+        "matched_form_ar": "ٱلرَّحْمَٰنُ"
       },
       {
-        "surah": 1,
-        "ayah": 3
+        "surah": 87,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          2
+        ],
+        "matched_form_ar": "ٱلرَّحْمَٰنِ"
       },
       {
-        "surah": 2,
-        "ayah": 163
+        "surah": 25,
+        "ayah": 63,
+        "match_type": "exact",
+        "token_indices": [
+          1
+        ],
+        "matched_form_ar": "ٱلرَّحْمَٰنِ"
       }
     ],
     "morphology": {
@@ -3977,16 +5311,31 @@
     "surah_count": 8,
     "example_references": [
       {
-        "surah": 11,
-        "ayah": 88
+        "surah": 38,
+        "ayah": 34,
+        "match_type": "exact",
+        "token_indices": [
+          8
+        ],
+        "matched_form_ar": "أَنَابَ"
       },
       {
-        "surah": 13,
-        "ayah": 27
+        "surah": 39,
+        "ayah": 17,
+        "match_type": "exact",
+        "token_indices": [
+          5
+        ],
+        "matched_form_ar": "وَأَنَابُوٓا۟"
       },
       {
-        "surah": 31,
-        "ayah": 15
+        "surah": 40,
+        "ayah": 13,
+        "match_type": "exact",
+        "token_indices": [
+          13
+        ],
+        "matched_form_ar": "يُنِيبُ"
       }
     ],
     "morphology": {
@@ -4024,12 +5373,14 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
+        "surah": 43,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          4,
+          5
+        ],
+        "matched_form_ar": "عِبَٰدُ ٱلرَّحْمَٰنِ"
       }
     ],
     "morphology": {
@@ -4065,12 +5416,34 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 37,
+        "ayah": 159,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "سُبْحَٰنَ ٱللَّهِ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 28,
+        "ayah": 68,
+        "match_type": "exact",
+        "token_indices": [
+          9,
+          10
+        ],
+        "matched_form_ar": "سُبْحَٰنَ ٱللَّهِ"
+      },
+      {
+        "surah": 52,
+        "ayah": 43,
+        "match_type": "exact",
+        "token_indices": [
+          5,
+          6
+        ],
+        "matched_form_ar": "سُبْحَٰنَ ٱللَّهِ"
       }
     ],
     "morphology": {
@@ -4106,12 +5479,28 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 37,
+        "ayah": 35,
+        "match_type": "exact",
+        "token_indices": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "matched_form_ar": "لَآ إِلَٰهَ إِلَّا ٱللَّهُ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 47,
+        "ayah": 19,
+        "match_type": "exact",
+        "token_indices": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "matched_form_ar": "لَآ إِلَٰهَ إِلَّا ٱللَّهُ"
       }
     ],
     "morphology": {
@@ -4147,12 +5536,34 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 1,
+        "ayah": 2,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "ٱلْحَمْدُ لِلَّهِ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 18,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          4,
+          5
+        ],
+        "matched_form_ar": "ٱلْحَمْدُ لِلَّهِ"
+      },
+      {
+        "surah": 35,
+        "ayah": 34,
+        "match_type": "exact",
+        "token_indices": [
+          1,
+          2
+        ],
+        "matched_form_ar": "ٱلْحَمْدُ لِلَّهِ"
       }
     ],
     "morphology": {
@@ -4188,12 +5599,34 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 40,
+        "ayah": 10,
+        "match_type": "exact",
+        "token_indices": [
+          5,
+          6
+        ],
+        "matched_form_ar": "ٱللَّهِ أَكْبَرُ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 29,
+        "ayah": 45,
+        "match_type": "exact",
+        "token_indices": [
+          15,
+          16
+        ],
+        "matched_form_ar": "ٱللَّهِ أَكْبَرُ"
+      },
+      {
+        "surah": 9,
+        "ayah": 72,
+        "match_type": "exact",
+        "token_indices": [
+          18,
+          19
+        ],
+        "matched_form_ar": "ٱللَّهِ أَكْبَرُ"
       }
     ],
     "morphology": {
@@ -4229,12 +5662,34 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 1,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "بِسْمِ ٱللَّهِ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 95,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "بِّسْمِ ٱللَّهِ"
+      },
+      {
+        "surah": 102,
+        "ayah": 1,
+        "match_type": "exact",
+        "token_indices": [
+          0,
+          1
+        ],
+        "matched_form_ar": "بِسْمِ ٱللَّهِ"
       }
     ],
     "morphology": {
@@ -4270,12 +5725,37 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 18,
+        "ayah": 69,
+        "match_type": "exact",
+        "token_indices": [
+          2,
+          3,
+          4
+        ],
+        "matched_form_ar": "إِن شَآءَ ٱللَّهُ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 2,
+        "ayah": 70,
+        "match_type": "exact",
+        "token_indices": [
+          13,
+          14,
+          15
+        ],
+        "matched_form_ar": "إِن شَآءَ ٱللَّهُ"
+      },
+      {
+        "surah": 12,
+        "ayah": 99,
+        "match_type": "exact",
+        "token_indices": [
+          10,
+          11,
+          12
+        ],
+        "matched_form_ar": "إِن شَآءَ ٱللَّهُ"
       }
     ],
     "morphology": {
@@ -4311,12 +5791,37 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 87,
+        "ayah": 7,
+        "match_type": "exact",
+        "token_indices": [
+          1,
+          2,
+          3
+        ],
+        "matched_form_ar": "مَا شَآءَ ٱللَّهُ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 18,
+        "ayah": 39,
+        "match_type": "exact",
+        "token_indices": [
+          5,
+          6,
+          7
+        ],
+        "matched_form_ar": "مَا شَآءَ ٱللَّهُ"
+      },
+      {
+        "surah": 10,
+        "ayah": 49,
+        "match_type": "exact",
+        "token_indices": [
+          8,
+          9,
+          10
+        ],
+        "matched_form_ar": "مَا شَآءَ ٱللَّهُ"
       }
     ],
     "morphology": {
@@ -4352,12 +5857,34 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
+        "surah": 23,
+        "ayah": 14,
+        "match_type": "exact",
+        "token_indices": [
+          17,
+          18
+        ],
+        "matched_form_ar": "فَتَبَارَكَ ٱللَّهُ"
       },
       {
-        "surah": 1,
-        "ayah": 2
+        "surah": 40,
+        "ayah": 64,
+        "match_type": "exact",
+        "token_indices": [
+          17,
+          18
+        ],
+        "matched_form_ar": "فَتَبَارَكَ ٱللَّهُ"
+      },
+      {
+        "surah": 7,
+        "ayah": 54,
+        "match_type": "exact",
+        "token_indices": [
+          28,
+          29
+        ],
+        "matched_form_ar": "تَبَارَكَ ٱللَّهُ"
       }
     ],
     "morphology": {
@@ -4391,16 +5918,7 @@
     "frequency_tokens": 5,
     "ayah_count": 4,
     "surah_count": 3,
-    "example_references": [
-      {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
-      }
-    ],
+    "example_references": [],
     "morphology": {
       "form": "",
       "common_forms": [
@@ -4432,16 +5950,7 @@
     "frequency_tokens": 5,
     "ayah_count": 4,
     "surah_count": 3,
-    "example_references": [
-      {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
-      }
-    ],
+    "example_references": [],
     "morphology": {
       "form": "",
       "common_forms": [
@@ -4476,11 +5985,16 @@
     "example_references": [
       {
         "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
+        "ayah": 156,
+        "match_type": "exact",
+        "token_indices": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "matched_form_ar": "إِنَّا لِلَّهِ وَإِنَّآ إِلَيْهِ رَٰجِعُونَ"
       }
     ],
     "morphology": {
@@ -4514,16 +6028,7 @@
     "frequency_tokens": 5,
     "ayah_count": 4,
     "surah_count": 3,
-    "example_references": [
-      {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
-      }
-    ],
+    "example_references": [],
     "morphology": {
       "form": "",
       "common_forms": [
@@ -4557,12 +6062,16 @@
     "surah_count": 3,
     "example_references": [
       {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
+        "surah": 3,
+        "ayah": 173,
+        "match_type": "exact",
+        "token_indices": [
+          13,
+          14,
+          15,
+          16
+        ],
+        "matched_form_ar": "حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ"
       }
     ],
     "morphology": {
@@ -4596,16 +6105,7 @@
     "frequency_tokens": 5,
     "ayah_count": 4,
     "surah_count": 3,
-    "example_references": [
-      {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
-      }
-    ],
+    "example_references": [],
     "morphology": {
       "form": "",
       "common_forms": [
@@ -4637,16 +6137,7 @@
     "frequency_tokens": 5,
     "ayah_count": 4,
     "surah_count": 3,
-    "example_references": [
-      {
-        "surah": 2,
-        "ayah": 255
-      },
-      {
-        "surah": 1,
-        "ayah": 2
-      }
-    ],
+    "example_references": [],
     "morphology": {
       "form": "",
       "common_forms": [

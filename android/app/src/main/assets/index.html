@@ -585,10 +585,17 @@
 
         <!-- 6. Quran Context Section -->
         <div class="ayah-card" id="m-verse-box" style="margin-bottom:12px;">
-          <div class="ayah-meta">
-            <span>কুরআন প্রেক্ষাপট (Quran Context)</span>
-            <span id="m-verse-ref">সূরা ১ : আয়াত ১</span>
+          <div class="ayah-meta" style="gap:8px; flex-wrap:wrap;">
+            <span id="m-verse-match-badge">কুরআন প্রেক্ষাপট (Quran Context)</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="m-verse-ref">সূরা ১ : আয়াত ১</span>
+              <button type="button" class="ayah-audio-btn" id="m-verse-audio-btn" onclick="app.playActiveWordVerseAudio(this)" title="আয়াত শুনুন">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+                <span>শুনুন</span>
+              </button>
+            </div>
           </div>
+          <div id="m-verse-spotlight" class="ayah-spotlight-bar" style="display:none;"></div>
           <div class="ayah-arabic-text" id="m-verse-ar" style="font-size:20px; line-height:2.0;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
           <div class="ayah-bn-translation" id="m-verse-bn">শুরু করছি আল্লাহর নামে যিনি পরম করুণাময়, অতি দয়ালু।</div>
           <div class="ayah-en-translation" id="m-verse-en">In the name of Allah, the Entirely Merciful, the Especially Merciful.</div>
@@ -965,6 +972,46 @@
       </div>
     </div>
   </div>
+
+  <!-- ================= MODAL: CUSTOM EXIT / CONFIRMATION DIALOG ================= -->
+  <div class="modal-overlay app-confirm-overlay" id="app-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="app-confirm-card">
+      <div class="app-confirm-icon-wrap" id="confirm-modal-icon-wrap">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </div>
+      <h3 class="app-confirm-title" id="confirm-modal-title">লেসন থেকে বের হতে চান?</h3>
+      <p class="app-confirm-desc" id="confirm-modal-desc">আপনার ইতিমধ্যে শেখা শব্দগুলোর অগ্রগতি সংরক্ষিত থাকবে, তবে চলমান সেশনটি এখানেই থেমে যাবে।</p>
+
+      <div class="app-confirm-progress-box" id="confirm-progress-box" style="display:none;">
+        <div class="app-confirm-progress-row">
+          <span id="confirm-progress-label">সেশন অগ্রগতি</span>
+          <span id="confirm-progress-pct" class="app-confirm-progress-pct">০%</span>
+        </div>
+        <div class="progress-bar-wrap" style="height:7px; margin:6px 0 8px 0;">
+          <div class="progress-bar-fill" id="confirm-progress-bar" style="width:0%;"></div>
+        </div>
+        <div class="app-confirm-saved-note" id="confirm-saved-note">
+          <span>✓ আপনার শেখা শব্দ ও রিভিউ রেকর্ড নিরাপদে সেভ রয়েছে</span>
+        </div>
+      </div>
+
+      <div class="app-confirm-actions">
+        <button type="button" class="app-confirm-stay-btn" id="confirm-stay-btn" onclick="app.handleConfirmCancel()">
+          লেসন চালিয়ে যান
+        </button>
+        <button type="button" class="app-confirm-leave-btn" id="confirm-leave-btn" onclick="app.handleConfirmAccept()">
+          হোমে ফিরে যান
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= NON-BLOCKING TOAST STACK ================= -->
+  <div id="app-toast-stack" class="app-toast-stack" aria-live="polite"></div>
 
 </div>
 

@@ -97,6 +97,9 @@ class QuranApp {
     this._lastExitPromptTime = 0;
     this._exitToast = null;
     this._exitToastTimeout = null;
+    this._confirmAcceptCb = null;
+    this._confirmCancelCb = null;
+    this._verseAudioCounter = 0;
 
     this.init();
   }
@@ -180,19 +183,128 @@ class QuranApp {
     throw lastError || new Error(`Failed to load valid JSON data for: ${candidateList.join(', ')}`);
   }
 
-  cleanArabic(str, normalizeLetters = true) {
+  cleanArabic(str, normalizeLetters = true, daggerAsAlif = false) {
     if (!str) return '';
-    let s = str
+    let s = str;
+    if (daggerAsAlif) {
+      s = s.replace(/[وى]\u0670/g, 'ا').replace(/\u0670/g, 'ا');
+    }
+    s = s
       .replace(/\s+/g, '')
       .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0610-\u061A\u08D4-\u08E1\u08E3-\u08FF\u0640]/g, '')
       .trim();
     if (normalizeLetters) {
       s = s
-        .replace(/[إأآٱ]/g, 'ا')
+        .replace(/[إأآٱءؤئ]/g, 'ا')
         .replace(/ة/g, 'ه')
-        .replace(/ى/g, 'ي');
+        .replace(/ى/g, 'ي')
+        .replace(/ي+/g, 'ي');
     }
     return s;
+  }
+
+  escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  showToast(message, type = 'success', duration = 3200) {
+    const stack = document.getElementById('app-toast-stack');
+    if (!stack) return;
+    const toast = document.createElement('div');
+    toast.className = `app-toast ${type === 'error' ? 'toast-error' : ''}`;
+    const icon = type === 'error' ? '⚠️' : '✓';
+    toast.innerHTML = `<span style="font-size:15px; flex-shrink:0;">${icon}</span><span>${this.escapeHtml(message)}</span>`;
+    stack.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('toast-exit');
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 220);
+    }, duration);
+  }
+
+  openConfirmModal(options = {}) {
+    const {
+      title = 'নিশ্চিত করুন',
+      desc = '',
+      stayText = 'চালিয়ে যান',
+      leaveText = 'হোমে ফিরে যান',
+      danger = false,
+      progress = null,
+      onAccept = null,
+      onCancel = null
+    } = options;
+
+    this._confirmAcceptCb = onAccept;
+    this._confirmCancelCb = onCancel;
+
+    const titleEl = document.getElementById('confirm-modal-title');
+    const descEl = document.getElementById('confirm-modal-desc');
+    const stayBtn = document.getElementById('confirm-stay-btn');
+    const leaveBtn = document.getElementById('confirm-leave-btn');
+    const iconWrap = document.getElementById('confirm-modal-icon-wrap');
+    const progBox = document.getElementById('confirm-progress-box');
+    const progLbl = document.getElementById('confirm-progress-label');
+    const progPct = document.getElementById('confirm-progress-pct');
+    const progBar = document.getElementById('confirm-progress-bar');
+    const savedNote = document.getElementById('confirm-saved-note');
+
+    if (titleEl) titleEl.textContent = title;
+    if (descEl) descEl.textContent = desc;
+    if (stayBtn) stayBtn.textContent = stayText;
+    if (leaveBtn) {
+      leaveBtn.textContent = leaveText;
+      leaveBtn.classList.toggle('danger-btn', !!danger);
+    }
+    if (iconWrap) {
+      iconWrap.classList.toggle('danger-mode', !!danger);
+      iconWrap.innerHTML = danger
+        ? `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`
+        : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>`;
+    }
+
+    if (progBox) {
+      if (progress && typeof progress.pct === 'number') {
+        progBox.style.display = 'block';
+        if (progLbl) progLbl.textContent = progress.label || 'চলমান অগ্রগতি';
+        if (progPct) progPct.textContent = `${progress.pct}%`;
+        if (progBar) progBar.style.width = `${progress.pct}%`;
+        if (savedNote) {
+          savedNote.style.display = progress.savedText ? 'flex' : 'none';
+          if (progress.savedText) savedNote.textContent = progress.savedText;
+        }
+      } else {
+        progBox.style.display = 'none';
+      }
+    }
+
+    this.openModal('app-confirm-modal');
+  }
+
+  handleConfirmAccept() {
+    const cb = this._confirmAcceptCb;
+    this._confirmAcceptCb = null;
+    this._confirmCancelCb = null;
+    this.closeModal('app-confirm-modal');
+    if (typeof cb === 'function') cb();
+  }
+
+  handleConfirmCancel(fromPopState = false) {
+    const cb = this._confirmCancelCb;
+    this._confirmAcceptCb = null;
+    this._confirmCancelCb = null;
+    if (!fromPopState) {
+      this.closeModal('app-confirm-modal');
+    } else {
+      const el = document.getElementById('app-confirm-modal');
+      if (el) el.style.display = 'none';
+    }
+    if (typeof cb === 'function') cb();
   }
 
   async init() {
@@ -352,7 +464,11 @@ class QuranApp {
     document.querySelectorAll('.modal-overlay').forEach(modal => {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
-          this.closeModal(modal.id);
+          if (modal.id === 'app-confirm-modal') {
+            this.handleConfirmCancel(false);
+          } else {
+            this.closeModal(modal.id);
+          }
         }
       });
     });
@@ -652,7 +768,11 @@ class QuranApp {
     });
     if (openModals.length > 0) {
       const topModal = openModals[openModals.length - 1];
-      this.closeModal(topModal.id, true);
+      if (topModal.id === 'app-confirm-modal') {
+        this.handleConfirmCancel(true);
+      } else {
+        this.closeModal(topModal.id, true);
+      }
       // Re-push state so history remains guarded for future back clicks
       if (typeof window !== 'undefined' && window.history) {
         window.history.pushState({ appScreen: this.currentScreen }, '');
@@ -1440,8 +1560,27 @@ class QuranApp {
       });
     }
 
-    // 7. কুরআন আয়াত প্রেক্ষাপট অনুশীলন
-    const contextWords = mission.newWords.filter(w => w.example_references && w.example_references.length > 0).slice(0, 3);
+    // 7. কুরআন আয়াত প্রেক্ষাপট অনুশীলন (সক্রিয় পাঠ ও কুইজ)
+    const contextWords = mission.newWords
+      .filter(w => w.example_references && w.example_references.length > 0 && this.quranVerses[`${w.example_references[0].surah}:${w.example_references[0].ayah}`])
+      .slice(0, 3);
+
+    contextWords.slice(0, 2).forEach(w => {
+      const ref = w.example_references[0];
+      const verseKey = `${ref.surah}:${ref.ayah}`;
+      const verse = this.quranVerses[verseKey];
+      if (verse) {
+        this.sessionQueue.push({
+          type: 'quran_context',
+          word: w,
+          ref,
+          verseKey,
+          verse,
+          stageLabel: 'আয়াতে শব্দ অনুধাবন'
+        });
+      }
+    });
+
     contextWords.forEach(w => {
       const ref = w.example_references[0];
       const verseKey = `${ref.surah}:${ref.ayah}`;
@@ -1451,6 +1590,7 @@ class QuranApp {
           type: 'active_recall',
           word: w,
           qType: 'context_ayah',
+          ref,
           verseKey,
           verse,
           stageLabel: 'কুরআন আয়াত প্রেক্ষাপট',
@@ -1459,7 +1599,16 @@ class QuranApp {
       }
     });
 
-    // 8. সেশন সমাপ্তি
+    // 8. সংক্ষিপ্ত ব্যাকরণ ধারণা
+    const dailyGrammar = this.getDailyGrammarSnippet(mission.day);
+    if (dailyGrammar) {
+      this.sessionQueue.push({
+        type: 'mini_grammar',
+        concept: dailyGrammar
+      });
+    }
+
+    // 9. সেশন সমাপ্তি
     this.sessionQueue.push({ type: 'summary' });
 
     // Switch to session screen
@@ -1629,37 +1778,220 @@ class QuranApp {
     this.nextSessionStep();
   }
 
+  getSurahNameBn(sNum) {
+    const names = {
+      1: 'আল-ফাতিহা', 2: 'আল-বাক্বারাহ', 3: 'আলে ইমরান', 4: 'আন-নিসা', 5: 'আল-মায়িদাহ',
+      6: 'আল-আনআম', 7: 'আল-আরাফ', 8: 'আল-আনফাল', 9: 'আত-তাওবাহ', 10: 'ইউনুস',
+      11: 'হুদ', 12: 'ইউসুফ', 13: 'আর-রাদ', 14: 'ইবরাহীম', 15: 'আল-হিজর',
+      16: 'আন-নাহল', 17: 'বনী ইসরাঈল', 18: 'আল-কাহফ', 19: 'মারইয়াম', 20: 'ত্ব-হা',
+      21: 'আল-আম্বিয়া', 22: 'আল-হজ্জ', 23: 'আল-মুমিনূন', 24: 'আন-নূর', 25: 'আল-ফুরকান',
+      26: 'আশ-শুআরা', 27: 'আন-নামল', 28: 'আল-কাসাস', 29: 'আল-আনকাবূত', 30: 'আর-রূম',
+      31: 'লুকমান', 32: 'আস-সাজদাহ', 33: 'আল-আহযাব', 34: 'সাবা', 35: 'ফাতির',
+      36: 'ইয়াসীন', 37: 'আস-সাফফাত', 38: 'সোয়াদ', 39: 'আয-যুমার', 40: 'গাফির',
+      41: 'ফুসসিলাত', 42: 'আশ-শূরা', 43: 'আয-যুখরুফ', 44: 'আদ-দুখান', 45: 'আল-জাসিয়াহ',
+      46: 'আল-আহকাফ', 47: 'মুহাম্মদ', 48: 'আল-ফাতহ', 49: 'আল-হুজুরাত', 50: 'ক্বাফ',
+      51: 'আয-যারিয়াত', 52: 'আত-তূর', 53: 'আন-নাজম', 54: 'আল-কামার', 55: 'আর-রহমান',
+      56: 'আল-ওয়াকিয়াহ', 57: 'আল-হাদীদ', 58: 'আল-মুজাদালাহ', 59: 'আল-হাশর', 60: 'আল-মুমতাহিনাহ',
+      61: 'আস-সফ', 62: 'আল-জুমুআহ', 63: 'আল-মুনাফিকূন', 64: 'আত-তাগাবুন', 65: 'আত-তালাক',
+      66: 'আত-তাহরীম', 67: 'আল-মুলক', 68: 'আল-কলম', 69: 'আল-হাক্কাহ', 70: 'আল-মাআরিজ',
+      71: 'নূহ', 72: 'আল-জ্বিন', 73: 'আল-মুযযাম্মিল', 74: 'আল-মুদ্দাসসির', 75: 'আল-কিয়ামাহ',
+      76: 'আদ-দাহর', 77: 'আল-মুরসালাত', 78: 'আন-নাবা', 79: 'আন-নাযিআত', 80: 'আবাসা',
+      81: 'আত-তাকভীর', 82: 'আল-ইনফিতার', 83: 'আল-মুতাফফিফীন', 84: 'আল-ইনশিকাক', 85: 'আল-বুরূজ',
+      86: 'আত-তারিক', 87: 'আল-আলা', 88: 'আল-গাশিয়াহ', 89: 'আল-ফাজর', 90: 'আল-বালাদ',
+      91: 'আশ-শামস', 92: 'আল-লাইল', 93: 'আদ-দুহা', 94: 'আল-ইনশিরাহ', 95: 'আত-তীন',
+      96: 'আল-আলাক', 97: 'আল-কদর', 98: 'আল-বাইয়্যিনাহ', 99: 'আয-যিলযাল', 100: 'আল-আদিয়াত',
+      101: 'আল-কারিয়াহ', 102: 'আত-তাকাসুর', 103: 'আল-আসর', 104: 'আল-হুমাযাহ', 105: 'আল-ফীল',
+      106: 'কুরাইশ', 107: 'আল-মাউন', 108: 'আল-কাউসার', 109: 'আল-কাফিরূন', 110: 'আন-নাসর',
+      111: 'আল-লাহাব', 112: 'আল-ইখলাস', 113: 'আল-ফালাক', 114: 'আন-নাস'
+    };
+    return names[sNum] || `সূরা ${sNum}`;
+  }
+
+  isTokenTargetMatch(tok, tokIdx, word, ref) {
+    if (ref && Array.isArray(ref.token_indices) && ref.token_indices.length > 0) {
+      return ref.token_indices.includes(tokIdx);
+    }
+    const cleanTarget = this.cleanArabic(word.lemma_ar, true, false);
+    const cleanTargetDag = this.cleanArabic(word.lemma_ar, true, true);
+    const cleanTok = this.cleanArabic(tok, true, false);
+    const cleanTokDag = this.cleanArabic(tok, true, true);
+    if (!cleanTarget || !cleanTok) return false;
+    const stripPref = (s) => (/^[وفبلكس]/.test(s) && s.length > 2) ? s.slice(1) : s;
+    const tStripped = stripPref(cleanTok);
+    const tDagStripped = stripPref(cleanTokDag);
+    return (
+      cleanTok === cleanTarget ||
+      cleanTokDag === cleanTarget ||
+      cleanTok === cleanTargetDag ||
+      tStripped === cleanTarget ||
+      tDagStripped === cleanTarget ||
+      (cleanTarget.length >= 2 && (cleanTok.includes(cleanTarget) || cleanTokDag.includes(cleanTarget)))
+    );
+  }
+
+  getHighlightedVerseTokensHtml(verse, word, ref = null) {
+    const tokens = (verse.text_ar || '').split(/\s+/);
+    return tokens.map((tok, tokIdx) => {
+      const isTarget = this.isTokenTargetMatch(tok, tokIdx, word, ref);
+      const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${verse.surah}, ${verse.ayah}, ${tokIdx})">${tok}</span>`;
+    }).join(' ');
+  }
+
+  playVerseAudio(textAr, btnEl = null) {
+    if (!textAr) return;
+    if (btnEl && btnEl.classList.contains('playing')) {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      btnEl.classList.remove('playing');
+      const lbl = btnEl.querySelector('span');
+      if (lbl) lbl.textContent = 'আয়াত শুনুন';
+      return;
+    }
+
+    document.querySelectorAll('.ayah-audio-btn.playing').forEach(b => {
+      b.classList.remove('playing');
+      const l = b.querySelector('span');
+      if (l) l.textContent = 'আয়াত শুনুন';
+    });
+
+    if (btnEl) {
+      btnEl.classList.add('playing');
+      const lbl = btnEl.querySelector('span');
+      if (lbl) lbl.textContent = 'থামান';
+    }
+
+    const resetBtn = () => {
+      if (btnEl) {
+        btnEl.classList.remove('playing');
+        const lbl = btnEl.querySelector('span');
+        if (lbl) lbl.textContent = 'আয়াত শুনুন';
+      }
+    };
+
+    // Strip Quranic pause marks for smoother TTS recitation
+    const cleanText = textAr.replace(/[\u06D6-\u06ED]/g, '').trim();
+    this.playPronunciation(cleanText, resetBtn, () => {
+      resetBtn();
+      this.showToast('এই ডিভাইসে আরবি অডিও উচ্চারণ সমর্থিত নয়।', 'error');
+    });
+  }
+
+  toggleVerseTranslation(boxId, btnEl) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const isHidden = box.classList.toggle('is-hidden');
+    if (btnEl) {
+      btnEl.innerHTML = isHidden
+        ? '👁️ অনুবাদ দেখুন (নিজে অর্থ মিলিয়ে নিন)'
+        : '🙈 অনুবাদ লুকান (আবার চেষ্টা করুন)';
+    }
+  }
+
+  renderMemoryCueBox(word) {
+    if (!word) return '';
+    const rootKey = word.root ? this.cleanArabic(word.root) : '';
+    const siblings = (rootKey && this.rootMap.has(rootKey))
+      ? this.rootMap.get(rootKey).filter(s => s.id !== word.id).slice(0, 4)
+      : [];
+    const commonForms = (word.morphology && Array.isArray(word.morphology.common_forms))
+      ? word.morphology.common_forms.slice(0, 5)
+      : [];
+
+    if (!word.root && siblings.length === 0 && commonForms.length === 0 && !word.short_explanation_en) {
+      return '';
+    }
+
+    return `
+      <div class="memory-cue-card">
+        <div class="memory-cue-header">
+          <span>🧠 মনে রাখার কৌশল ও শব্দরূপ</span>
+        </div>
+        ${word.root ? `<div class="memory-cue-row"><strong>মূলধাতু (Root):</strong> <span style="font-family:'Amiri',serif; font-size:17px; color:var(--gold); font-weight:700;">${word.root}</span> — একই মূলধাতু দিয়ে কুরআনে সংশ্লিষ্ট আরও অর্থ তৈরি হয়।</div>` : ''}
+        ${commonForms.length > 0 ? `<div class="memory-cue-row"><strong>কুরআনে প্রচলিত রূপ:</strong> <span style="font-family:'Amiri',serif; font-size:16px; color:var(--primary);">${commonForms.join(' ، ')}</span></div>` : ''}
+        ${word.short_explanation_en ? `<div class="memory-cue-row" style="font-size:12px; opacity:0.9;"><strong>ব্যবহারিক নোট:</strong> ${this.escapeHtml(word.short_explanation_en)}</div>` : ''}
+        ${siblings.length > 0 ? `
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; font-weight:700;">একই মূলের পরিচিত শব্দ পরিবার:</div>
+          <div class="memory-siblings-row">
+            ${siblings.map(s => `<span class="memory-sibling-chip"><span class="memory-sibling-ar">${s.lemma_ar}</span><span>${this.escapeHtml(s.primary_meaning_bn)}</span></span>`).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  renderWordVerseCard(word, options = {}) {
+    const {
+      hideTranslationInitially = false,
+      hideMeaningForRecall = false,
+      marginStyle = 'margin: 14px 0 10px 0;',
+      showEnglish = false
+    } = options;
+
+    const ref = (word && word.example_references && word.example_references[0]) ? word.example_references[0] : null;
+    const verseKey = ref ? `${ref.surah}:${ref.ayah}` : '';
+    const v = verseKey ? this.quranVerses[verseKey] : null;
+
+    if (!ref || !v) {
+      return '';
+    }
+
+    const tokensHtml = this.getHighlightedVerseTokensHtml(v, word, ref);
+    const surahName = this.getSurahNameBn(v.surah);
+    const isRootFamily = ref.match_type === 'root_family';
+    const matchTagText = isRootFamily
+      ? `মূলধাতু থেকে প্রয়োগ (${ref.matched_root || word.root || 'মূল'})`
+      : 'কুরআনের আয়াত থেকে সরাসরি প্রেক্ষাপট';
+
+    const uid = `vtrans-${++this._verseAudioCounter}`;
+    const safeVerseAr = (v.text_ar || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+    const spotlightHtml = (!hideMeaningForRecall && ref.matched_form_ar) ? `
+      <div class="ayah-spotlight-bar">
+        <span>আয়াতে ব্যবহৃত রূপ: <strong class="ayah-spotlight-ar">${ref.matched_form_ar}</strong></span>
+        <span style="font-weight:700; color:var(--primary);">অর্থ: ${this.escapeHtml(word.primary_meaning_bn)}</span>
+      </div>
+    ` : '';
+
+    const translationInner = `
+      <div class="ayah-bn-translation" style="direction:ltr; text-align:left; font-size:13.5px;">${v.text_bn}</div>
+      ${showEnglish && v.text_en ? `<div class="ayah-en-translation" style="direction:ltr; text-align:left;">${v.text_en}</div>` : ''}
+    `;
+
+    const translationSection = hideTranslationInitially ? `
+      <div class="ayah-recall-wrap">
+        <button type="button" class="ayah-recall-toggle-btn" onclick="app.toggleVerseTranslation('${uid}', this)">
+          👁️ অনুবাদ দেখুন (নিজে অর্থ মিলিয়ে নিন)
+        </button>
+        <div id="${uid}" class="ayah-translation-box is-hidden">
+          ${translationInner}
+        </div>
+      </div>
+    ` : `<div class="ayah-translation-box">${translationInner}</div>`;
+
+    return `
+      <div class="ayah-card" style="${marginStyle} text-align:right;">
+        <div class="ayah-meta" style="direction:ltr; text-align:left; gap:8px; flex-wrap:wrap;">
+          <span class="ayah-match-tag">🕌 ${matchTagText}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>সূরা ${surahName} (${v.surah}:${v.ayah})</span>
+            <button type="button" class="ayah-audio-btn" onclick="app.playVerseAudio('${safeVerseAr}', this)">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+              <span>আয়াত শুনুন</span>
+            </button>
+          </div>
+        </div>
+        ${spotlightHtml}
+        <div class="ayah-arabic-text" style="font-size:21px; line-height:2.05;">${tokensHtml}</div>
+        ${translationSection}
+      </div>
+    `;
+  }
+
   // Step 1B: Flashcard Card (Only already learned words)
   renderSessionFlashcardCard(word) {
     const container = document.getElementById('session-body-container');
-    const r = this.srs.getRecord(word.id);
-    const example = (word.example_references && word.example_references[0]) ? word.example_references[0] : null;
-    let verseHtml = '';
-    if (example) {
-      const verseKey = `${example.surah}:${example.ayah}`;
-      const v = this.quranVerses[verseKey];
-      if (v) {
-        const cleanTarget = (word.lemma_clean || this.cleanArabic(word.lemma_ar));
-        const tokens = (v.text_ar || '').split(/\s+/);
-        const tokensHtml = tokens.map((tok, tokIdx) => {
-          const cleanTok = this.cleanArabic(tok);
-          const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-          const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${v.surah}, ${v.ayah}, ${tokIdx})">${tok}</span>`;
-        }).join(' ');
-
-        verseHtml = `
-          <div class="ayah-card" style="margin: 14px 0 10px 0; text-align:right;">
-            <div class="ayah-meta" style="direction:ltr; text-align:left;">
-              <span>সূরা ${v.surah}:${v.ayah}</span>
-              <span style="color:var(--gold);">কুরআনিক প্রয়োগ</span>
-            </div>
-            <div class="ayah-arabic-text" style="font-size:20px; line-height:2.0;">${tokensHtml}</div>
-            <div class="ayah-bn-translation" style="direction:ltr; text-align:left; font-size:13px; margin-top:4px;">${v.text_bn}</div>
-          </div>
-        `;
-      }
-    }
+    const verseHtml = this.renderWordVerseCard(word, { hideTranslationInitially: true, marginStyle: 'margin: 14px 0 10px 0;' });
+    const memoryHtml = this.renderMemoryCueBox(word);
 
     container.innerHTML = `
       <div class="session-step-card" style="text-align:center;">
@@ -1683,7 +2015,7 @@ class QuranApp {
           <div class="fc-meaning-bn" style="font-size:24px; color:var(--primary); font-weight:700;">${word.primary_meaning_bn}</div>
           <div class="fc-meaning-en" style="font-size:14px; color:var(--text-secondary); margin-top:4px;">${word.primary_meaning_en}</div>
 
-          ${verseHtml}
+          ${verseHtml || memoryHtml}
 
           <div style="font-size:12px; color:var(--text-muted); margin: 16px 0 10px 0;">
             আপনি কি এই শব্দটির সঠিক অর্থ মনে করতে পেরেছেন?
@@ -1744,34 +2076,8 @@ class QuranApp {
   // Step 2: New Word (See & Understand)
   renderSessionNewWordCard(word) {
     const container = document.getElementById('session-body-container');
-    const example = (word.example_references && word.example_references[0]) ? word.example_references[0] : null;
-    let verseHtml = '';
-
-    if (example) {
-      const verseKey = `${example.surah}:${example.ayah}`;
-      const v = this.quranVerses[verseKey];
-      if (v) {
-        const cleanTarget = (word.lemma_clean || this.cleanArabic(word.lemma_ar));
-        const tokens = (v.text_ar || '').split(/\s+/);
-        const tokensHtml = tokens.map((tok, tokIdx) => {
-          const cleanTok = this.cleanArabic(tok);
-          const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-          const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${v.surah}, ${v.ayah}, ${tokIdx})">${tok}</span>`;
-        }).join(' ');
-
-        verseHtml = `
-          <div class="ayah-card" style="margin: 16px 0 10px 0; text-align:right;">
-            <div class="ayah-meta" style="direction:ltr; text-align:left;">
-              <span>কুরআনের আয়াত থেকে প্রেক্ষাপট</span>
-              <span>সূরা ${v.surah}:${v.ayah}</span>
-            </div>
-            <div class="ayah-arabic-text" style="font-size:20px; line-height:2.0;">${tokensHtml}</div>
-            <div class="ayah-bn-translation" style="direction:ltr; text-align:left;">${v.text_bn}</div>
-          </div>
-        `;
-      }
-    }
+    const verseHtml = this.renderWordVerseCard(word, { hideTranslationInitially: true, marginStyle: 'margin: 14px 0 8px 0;' });
+    const memoryHtml = this.renderMemoryCueBox(word);
 
     container.innerHTML = `
       <div class="session-step-card" style="text-align:center;">
@@ -1789,13 +2095,14 @@ class QuranApp {
         <div style="background:var(--surface-alt); border-radius:var(--radius-lg); padding:16px; margin:12px 0;">
           <div class="word-bn-title" style="font-size:22px; margin-bottom:4px;">${word.primary_meaning_bn}</div>
           <div class="word-en-sub" style="font-size:14px;">${word.primary_meaning_en}</div>
-          <div style="margin-top:8px; display:flex; justify-content:center; gap:8px;">
+          <div style="margin-top:8px; display:flex; justify-content:center; flex-wrap:wrap; gap:8px;">
             <span class="word-badge">${word.pos} (${word.word_type || 'শব্দ'})</span>
             ${word.root ? `<span class="word-badge" style="color:var(--gold);">মূলধাতু: ${word.root}</span>` : ''}
           </div>
         </div>
 
         ${verseHtml}
+        ${memoryHtml}
 
         <button class="btn-primary" style="margin-top:14px;" onclick="app.confirmLearnedNewWord()">
           ✓ বুঝেছি / মনে রাখব (পরবর্তী ধাপ)
@@ -1868,26 +2175,42 @@ class QuranApp {
       questionHeader = 'একই মূলধাতুর গোত্রভুক্ত শব্দ কোনটি?';
       questionPrompt = `<div class="flashcard-ar" style="font-size:46px; margin: 8px 0;">${word.lemma_ar}</div><div style="font-size:13px; color:var(--gold);">মূলধাতু: ${word.root || '-'}</div>`;
     } else if (item.qType === 'context_ayah') {
-      questionHeader = 'কুরআনিক আয়াত প্রেক্ষাপটে অর্থ চিহ্নিত করুন:';
+      questionHeader = 'কুরআনিক আয়াত প্রেক্ষাপটে হাইলাইট করা শব্দটির অর্থ চিহ্নিত করুন:';
       let snippet = '';
       if (item.verse) {
-        const tokens = item.verse.text_ar.split(/\s+/);
-        const cleanTarget = (word.lemma_clean || word.lemma_ar || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
-        const tokensHtml = tokens.map(tok => {
-          const cleanTok = tok.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
-          const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-          return `<span class="${isTarget ? 'session-ayah-highlight' : ''}">${tok}</span>`;
-        }).join(' ');
+        const ref = item.ref || (word.example_references && word.example_references[0]) || null;
+        const tokensHtml = this.getHighlightedVerseTokensHtml(item.verse, word, ref);
+        const safeVerseAr = (item.verse.text_ar || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const surahName = this.getSurahNameBn(item.verse.surah);
+        const matchedForm = (ref && ref.matched_form_ar) ? ref.matched_form_ar : word.lemma_ar;
+        const hintId = `ctx-hint-${++this._verseAudioCounter}`;
+        const hintText = `${word.root ? `মূলধাতু: ${word.root} • ` : ''}শব্দশ্রেণি: ${word.pos || 'শব্দ'}${ref && ref.match_type === 'root_family' ? ` • একই মূলের রূপ: ${matchedForm}` : ''}`;
+
         snippet = `
-          <div style="background:var(--surface-alt); padding:10px 14px; border-radius:var(--radius-md); margin-bottom:12px; border-left:3px solid var(--primary); text-align:right;">
-            <div style="font-size:11px; color:var(--text-muted); direction:ltr; text-align:left; margin-bottom:4px;">সূরা ${item.verse.surah} : আয়াত ${item.verse.ayah}</div>
-            <div class="ayah-arabic-text" style="font-size:22px; line-height:2.0; margin-bottom:4px;">${tokensHtml}</div>
+          <div class="ayah-card" style="padding:12px 14px; margin:10px 0 12px 0; text-align:right; background:var(--surface-alt);">
+            <div class="ayah-meta" style="direction:ltr; text-align:left; margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+              <span>সূরা ${surahName} (${item.verse.surah}:${item.verse.ayah})</span>
+              <button type="button" class="ayah-audio-btn" onclick="app.playVerseAudio('${safeVerseAr}', this)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+                <span>আয়াত শুনুন</span>
+              </button>
+            </div>
+            <div class="ayah-arabic-text" style="font-size:22px; line-height:2.05; margin-bottom:6px;">${tokensHtml}</div>
+            <div style="direction:ltr; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px;">
+              <button type="button" class="pill-btn" style="font-size:11px; padding:5px 10px; border:1px solid var(--border); background:var(--surface);" onclick="const h=document.getElementById('${hintId}'); if(h) h.style.display = h.style.display==='none' ? 'block' : 'none';">
+                💡 ইঙ্গিত দেখুন
+              </button>
+              <span style="font-size:12px; color:var(--text-secondary);">আয়াতে রূপ: <strong style="font-family:'Amiri',serif; font-size:17px; color:var(--primary);">${matchedForm}</strong></span>
+            </div>
+            <div id="${hintId}" style="display:none; direction:ltr; text-align:left; margin-top:8px; font-size:12px; color:var(--gold); font-weight:600;">
+              ${this.escapeHtml(hintText)}
+            </div>
           </div>
         `;
       }
       questionPrompt = `
         ${snippet}
-        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:6px;">এই আয়াতে নির্দেশিত <strong class="arabic-lemma" style="font-size:24px; color:var(--primary);">${word.lemma_ar}</strong> শব্দটির অর্থ কোনটি?</div>
+        <div style="font-size:13px; color:var(--text-secondary); margin-bottom:6px;">আয়াতে নির্দেশিত <strong class="arabic-lemma" style="font-size:24px; color:var(--primary);">${word.lemma_ar}</strong> শব্দটির অর্থ কোনটি?</div>
       `;
     } else {
       questionHeader = 'সঠিক অর্থ নির্বাচন করুন:';
@@ -2008,11 +2331,12 @@ class QuranApp {
         feedbackBox.style.display = 'block';
         feedbackBox.innerHTML = `
           <div style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:14px; margin-bottom:2px;">
-            <span style="font-size:16px;">✓</span> Correct / সঠিক উত্তর
+            <span style="font-size:16px;">✓</span> সঠিক উত্তর!
           </div>
-          <div style="font-size:12px; opacity:0.9;">
+          <div style="font-size:12.5px; opacity:0.95;">
             ${word ? `<strong>${word.lemma_ar}</strong> — ${word.primary_meaning_bn} (${word.primary_meaning_en})` : ''}
           </div>
+          ${item && item.verse ? `<div style="font-size:11.5px; margin-top:4px; opacity:0.9; line-height:1.45;">আয়াতের অর্থ (${item.verse.surah}:${item.verse.ayah}): "${item.verse.text_bn}"</div>` : ''}
         `;
       }
       if (nextBtn) {
@@ -2020,11 +2344,12 @@ class QuranApp {
         nextBtn.textContent = 'পরবর্তী ধাপ ➔';
       }
 
-      // Auto-advance seamlessly on correct answer after 900ms
+      // Auto-advance seamlessly (slightly longer on context_ayah so learner can read the verse meaning)
+      const advanceDelay = (item && item.qType === 'context_ayah') ? 1600 : 950;
       if (this._sessionAutoAdvanceTimer) clearTimeout(this._sessionAutoAdvanceTimer);
       this._sessionAutoAdvanceTimer = setTimeout(() => {
         this.nextSessionStep();
-      }, 900);
+      }, advanceDelay);
     } else {
       if (this._sessionAutoAdvanceTimer) {
         clearTimeout(this._sessionAutoAdvanceTimer);
@@ -2078,45 +2403,56 @@ class QuranApp {
     }
   }
 
-  // Step 4: Quran Context Practice (Authentic Ayah recognition)
+  // Step 4: Quran Context Practice (Authentic Ayah recognition & active recall)
   renderSessionQuranContextCard(item) {
     const container = document.getElementById('session-body-container');
     const verse = item.verse;
     const word = item.word;
+    const ref = item.ref || (word.example_references && word.example_references[0]) || null;
 
-    // Tokenize verse Arabic text and highlight matching word
-    const tokens = (verse.text_ar || '').split(/\s+/);
-    const cleanTarget = (word.lemma_clean || this.cleanArabic(word.lemma_ar));
-    const tokensHtml = tokens.map((tok, tokIdx) => {
-      const cleanTok = this.cleanArabic(tok);
-      const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-      const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${verse.surah}, ${verse.ayah}, ${tokIdx})">${tok}</span>`;
-    }).join(' ');
+    const tokensHtml = this.getHighlightedVerseTokensHtml(verse, word, ref);
+    const surahName = this.getSurahNameBn(verse.surah);
+    const safeVerseAr = (verse.text_ar || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const uid = `ctx-trans-${++this._verseAudioCounter}`;
+    const matchedForm = (ref && ref.matched_form_ar) ? ref.matched_form_ar : word.lemma_ar;
 
     container.innerHTML = `
       <div class="session-step-card" style="text-align:right;">
-        <span class="session-step-label" style="direction:ltr; text-align:center; display:block;">কুরআন আয়াত প্রেক্ষাপট অনুশীলন</span>
+        <span class="session-step-label" style="direction:ltr; text-align:center; display:block;">🕌 কুরআন আয়াত স্মরণ ও প্রেক্ষাপট</span>
 
-        <div class="ayah-meta" style="direction:ltr; text-align:left;">
-          <span>সূরা ${verse.surah} : আয়াত ${verse.ayah}</span>
-          <span style="color:var(--gold);">মূল লক্ষ্য: ${word.lemma_ar}</span>
+        <div class="ayah-meta" style="direction:ltr; text-align:left; gap:8px; flex-wrap:wrap;">
+          <span>সূরা ${surahName} (${verse.surah}:${verse.ayah})</span>
+          <button type="button" class="ayah-audio-btn" onclick="app.playVerseAudio('${safeVerseAr}', this)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+            <span>আয়াত শুনুন</span>
+          </button>
         </div>
 
-        <div class="ayah-arabic-text" style="font-size:24px; line-height:2.2; margin:16px 0;">
+        <div class="ayah-spotlight-bar">
+          <span>লক্ষ্য শব্দ: <strong class="ayah-spotlight-ar">${matchedForm}</strong></span>
+          <span style="font-weight:700; color:var(--primary);">${word.lemma_ar} = ${this.escapeHtml(word.primary_meaning_bn)}</span>
+        </div>
+
+        <div class="ayah-arabic-text" style="font-size:24px; line-height:2.2; margin:12px 0;">
           ${tokensHtml}
         </div>
 
-        <div class="ayah-bn-translation" style="direction:ltr; text-align:left; font-size:15px; margin-bottom:12px;">
-          ${verse.text_bn}
+        <div class="ayah-recall-wrap" style="margin-bottom:14px;">
+          <button type="button" class="ayah-recall-toggle-btn" onclick="app.toggleVerseTranslation('${uid}', this)">
+            👁️ আয়াতের পূর্ণ বাংলা ও ইংরেজি অর্থ দেখুন
+          </button>
+          <div id="${uid}" class="ayah-translation-box is-hidden">
+            <div class="ayah-bn-translation" style="font-size:14.5px; margin-bottom:4px;">${verse.text_bn}</div>
+            ${verse.text_en ? `<div class="ayah-en-translation">${verse.text_en}</div>` : ''}
+          </div>
         </div>
 
-        <div style="background:var(--surface-alt); padding:12px; border-radius:var(--radius-md); direction:ltr; text-align:left; font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
-          💡 <strong>অনুশীলন টিপস:</strong> আয়াতে হাইলাইট করা শব্দটি লক্ষ্য করুন। আপনি কি এখন এর অর্থ ও তাৎপর্য সরাসরি মেলাতে পারছেন?
+        <div style="background:var(--surface-alt); padding:11px 13px; border-radius:var(--radius-md); direction:ltr; text-align:left; font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
+          💡 <strong>আয়াত মনে রাখার কৌশল:</strong> প্রথমে অডিও শুনে হাইলাইট করা শব্দটির অর্থ দিয়ে পুরো আয়াতটির ভাব অনুমান করুন, তারপর অর্থ মিলিয়ে দেখুন।
         </div>
 
         <button class="btn-primary" style="direction:ltr;" onclick="app.nextSessionStep()">
-          পরবর্তী ধাপে যান ▸
+          ✓ আয়াতটি আত্মস্থ করেছি (পরবর্তী ধাপ)
         </button>
       </div>
     `;
@@ -2360,17 +2696,34 @@ class QuranApp {
   }
 
   confirmExitSession(isFromBack = false) {
-    if (confirm('আপনি কি নিশ্চিত যে এই সেশনটি বন্ধ করতে চান?')) {
-      if (this._sessionAutoAdvanceTimer) {
-        clearTimeout(this._sessionAutoAdvanceTimer);
-        this._sessionAutoAdvanceTimer = null;
-      }
-      this.switchScreen('home', false);
-    } else if (isFromBack) {
-      if (typeof window !== 'undefined' && window.history) {
-        window.history.pushState({ appScreen: 'session' }, '');
-      }
+    if (isFromBack && typeof window !== 'undefined' && window.history) {
+      window.history.pushState({ appScreen: 'session' }, '');
     }
+    const total = this.sessionQueue ? this.sessionQueue.length : 1;
+    const step = Math.min(total, (this.sessionStepIndex || 0) + 1);
+    const pct = Math.round((step / Math.max(1, total)) * 100);
+    const learnedSoFar = (this.sessionStats?.newCount || 0) + (this.sessionStats?.reviewCount || 0);
+
+    this.openConfirmModal({
+      title: 'লেসন সেশন থেকে বের হবেন?',
+      desc: 'আপনার ইতিমধ্যে শেখা ও অনুশীলন করা শব্দগুলো নিরাপদে সংরক্ষিত হয়েছে। এখন বের হয়ে গেলে বাকি ধাপগুলো পরবর্তীতে আবার শুরু করতে হবে।',
+      stayText: 'লেসন চালিয়ে যান',
+      leaveText: 'হোমে ফিরে যান',
+      progress: {
+        label: `চলমান ধাপ: ${step} / ${total}`,
+        pct,
+        savedText: learnedSoFar > 0
+          ? `✓ ইতিমধ্যে ${learnedSoFar}টি শব্দের অগ্রগতি সংরক্ষিত হয়েছে`
+          : '✓ আপনার পূর্ববর্তী সকল শিখন রেকর্ড সুরক্ষিত রয়েছে'
+      },
+      onAccept: () => {
+        if (this._sessionAutoAdvanceTimer) {
+          clearTimeout(this._sessionAutoAdvanceTimer);
+          this._sessionAutoAdvanceTimer = null;
+        }
+        this.switchScreen('home', false);
+      }
+    });
   }
 
   completeAndExitSession() {
@@ -3360,32 +3713,8 @@ class QuranApp {
 
     this.isMemorizeRevealed = false;
 
-    let verseSnippet = '';
-    if (word.example_references && word.example_references[0]) {
-      const ref = word.example_references[0];
-      const v = this.quranVerses[`${ref.surah}:${ref.ayah}`];
-      if (v) {
-        const cleanTarget = (word.lemma_clean || this.cleanArabic(word.lemma_ar));
-        const tokens = (v.text_ar || '').split(/\s+/);
-        const tokensHtml = tokens.map((tok, tokIdx) => {
-          const cleanTok = this.cleanArabic(tok);
-          const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-          const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${v.surah}, ${v.ayah}, ${tokIdx})">${tok}</span>`;
-        }).join(' ');
-
-        verseSnippet = `
-          <div class="ayah-card" style="margin-top:14px; text-align:right;">
-            <div class="ayah-meta" style="direction:ltr; text-align:left;">
-              <span>কুরআন প্রেক্ষাপট</span>
-              <span>সূরা ${v.surah}:${v.ayah}</span>
-            </div>
-            <div class="ayah-arabic-text" style="font-size:20px; line-height:2.0;">${tokensHtml}</div>
-            <div class="ayah-bn-translation" style="direction:ltr; text-align:left;">${v.text_bn}</div>
-          </div>
-        `;
-      }
-    }
+    const verseSnippet = this.renderWordVerseCard(word, { hideTranslationInitially: true, marginStyle: 'margin-top:14px;' });
+    const memoryCue = this.renderMemoryCueBox(word);
 
     container.innerHTML = `
       <div class="session-step-card" style="text-align:center;">
@@ -3406,7 +3735,7 @@ class QuranApp {
           <div style="background:var(--surface-alt); border-radius:var(--radius-lg); padding:14px; text-align:center; margin-bottom:12px;">
             <div class="word-bn-title" style="font-size:22px; margin-bottom:4px;">${word.primary_meaning_bn}</div>
             <div class="word-en-sub" style="font-size:14px;">${word.primary_meaning_en}</div>
-            <div style="margin-top:8px; display:flex; justify-content:center; gap:8px;">
+            <div style="margin-top:8px; display:flex; justify-content:center; flex-wrap:wrap; gap:8px;">
               <span class="word-badge">${word.pos}</span>
               ${word.root ? `<span class="word-badge" style="color:var(--gold);">মূলধাতু: ${word.root}</span>` : ''}
               <span class="word-badge">${word.frequency_tokens} বার</span>
@@ -3414,6 +3743,7 @@ class QuranApp {
           </div>
 
           ${verseSnippet}
+          ${memoryCue}
 
           <div class="memorize-action-row">
             <button class="memorize-btn-repeat" onclick="app.submitMemorizeAction(false)">
@@ -3506,13 +3836,30 @@ class QuranApp {
   }
 
   confirmExitMemorize(isFromBack = false) {
-    if (confirm('আপনি কি মেমোরাইজ ড্রিল বন্ধ করে হোমে ফিরতে চান?')) {
-      this.switchScreen('home', false);
-    } else if (isFromBack) {
-      if (typeof window !== 'undefined' && window.history) {
-        window.history.pushState({ appScreen: 'memorize' }, '');
-      }
+    if (isFromBack && typeof window !== 'undefined' && window.history) {
+      window.history.pushState({ appScreen: 'memorize' }, '');
     }
+    const total = this.memorizeQueue ? this.memorizeQueue.length : 1;
+    const cur = Math.min(total, (this.memorizeIndex || 0) + 1);
+    const pct = Math.round((cur / Math.max(1, total)) * 100);
+    const remembered = this.memorizeStats ? this.memorizeStats.remembered : 0;
+
+    this.openConfirmModal({
+      title: 'মেমোরাইজ ড্রিল বন্ধ করবেন?',
+      desc: 'আপনি এখন বের হয়ে গেলে বাকি শব্দগুলোর স্মরণ চর্চা অসমাপ্ত থাকবে, তবে ইতিমধ্যে মূল্যায়ন করা শব্দগুলো সংরক্ষিত থাকবে।',
+      stayText: 'ড্রিল চালিয়ে যান',
+      leaveText: 'হোমে ফিরে যান',
+      progress: {
+        label: `ড্রিল অগ্রগতি: ${cur} / ${total}`,
+        pct,
+        savedText: remembered > 0
+          ? `✓ ${remembered}টি শব্দের স্মৃতি রেকর্ড সেভ হয়েছে`
+          : '✓ আপনার পূর্ববর্তী সকল রেকর্ড সুরক্ষিত রয়েছে'
+      },
+      onAccept: () => {
+        this.switchScreen('home', false);
+      }
+    });
   }
 
   // ================= DAY SKIP & LEVEL JUMP (Duolingo Style) =================
@@ -3818,31 +4165,46 @@ class QuranApp {
     const verseBn = document.getElementById('m-verse-bn');
     const verseEn = document.getElementById('m-verse-en');
     const verseRef = document.getElementById('m-verse-ref');
+    const verseMatchBadge = document.getElementById('m-verse-match-badge');
+    const verseSpotlight = document.getElementById('m-verse-spotlight');
+    const verseAudioBtn = document.getElementById('m-verse-audio-btn');
+
+    if (verseAudioBtn) {
+      verseAudioBtn.classList.remove('playing');
+      const l = verseAudioBtn.querySelector('span');
+      if (l) l.textContent = 'শুনুন';
+    }
 
     if (word.example_references && word.example_references.length > 0) {
       const ref = word.example_references[0];
       const vKey = `${ref.surah}:${ref.ayah}`;
       const v = this.quranVerses[vKey];
       if (v) {
+        this._activeWordVerseTextAr = v.text_ar || '';
         if (verseBox) verseBox.style.display = 'block';
-        if (verseRef) verseRef.textContent = `সূরা ${v.surah} : আয়াত ${v.ayah}`;
-        
-        const cleanTarget = (word.lemma_clean || this.cleanArabic(word.lemma_ar));
-        const tokens = (v.text_ar || '').split(/\s+/);
-        const tokensHtml = tokens.map((tok, tokIdx) => {
-          const cleanTok = this.cleanArabic(tok);
-          const isTarget = (cleanTarget && (cleanTok === cleanTarget || cleanTok.includes(cleanTarget))) || (word.lemma_ar && tok.includes(word.lemma_ar));
-          const safeTok = tok.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-          return `<span class="ayah-word-token ${isTarget ? 'session-ayah-highlight' : ''}" onclick="app.inspectToken('${safeTok}', ${v.surah}, ${v.ayah}, ${tokIdx})">${tok}</span>`;
-        }).join(' ');
-
-        if (verseAr) verseAr.innerHTML = tokensHtml;
+        if (verseRef) verseRef.textContent = `সূরা ${this.getSurahNameBn(v.surah)} (${v.surah}:${v.ayah})`;
+        if (verseMatchBadge) {
+          verseMatchBadge.textContent = ref.match_type === 'root_family'
+            ? `মূলধাতু প্রয়োগ (${ref.matched_root || word.root || 'মূল'})`
+            : 'কুরআনের আয়াত প্রেক্ষাপট';
+        }
+        if (verseSpotlight) {
+          if (ref.matched_form_ar) {
+            verseSpotlight.style.display = 'flex';
+            verseSpotlight.innerHTML = `<span>আয়াতে রূপ: <strong class="ayah-spotlight-ar">${ref.matched_form_ar}</strong></span><span style="font-weight:700; color:var(--primary);">${this.escapeHtml(word.primary_meaning_bn)}</span>`;
+          } else {
+            verseSpotlight.style.display = 'none';
+          }
+        }
+        if (verseAr) verseAr.innerHTML = this.getHighlightedVerseTokensHtml(v, word, ref);
         if (verseBn) verseBn.textContent = v.text_bn;
         if (verseEn) verseEn.textContent = v.text_en;
       } else {
+        this._activeWordVerseTextAr = '';
         if (verseBox) verseBox.style.display = 'none';
       }
     } else {
+      this._activeWordVerseTextAr = '';
       if (verseBox) verseBox.style.display = 'none';
     }
 
@@ -3851,6 +4213,11 @@ class QuranApp {
     if (scrollContainer) scrollContainer.scrollTop = 0;
 
     this.openModal('word-detail-modal');
+  }
+
+  playActiveWordVerseAudio(btnEl) {
+    if (!this._activeWordVerseTextAr) return;
+    this.playVerseAudio(this._activeWordVerseTextAr, btnEl);
   }
 
   toggleGrammarDetails() {
@@ -4341,36 +4708,43 @@ class QuranApp {
     reader.onload = (e) => {
       const ok = this.srs.importData(e.target.result);
       if (ok) {
-        alert('ডেটা সফলভাবে রিস্টোর হয়েছে!');
-        window.location.reload();
+        this.showToast('ডেটা সফলভাবে রিস্টোর হয়েছে! রিলোড হচ্ছে...');
+        setTimeout(() => window.location.reload(), 900);
       } else {
-        alert('ডেটা রিস্টোর ব্যর্থ হয়েছে। সঠিক ব্যাকআপ ফাইল নির্বাচন করুন।');
+        this.showToast('ডেটা রিস্টোর ব্যর্থ হয়েছে। সঠিক ব্যাকআপ ফাইল নির্বাচন করুন।', 'error');
       }
     };
     reader.readAsText(file);
   }
 
   confirmResetProgress() {
-    if (confirm('আপনি কি নিশ্চিত যে আপনার সমস্ত শিখন অগ্রগতি মুছে রিসেট করতে চান? এটি পুনরায় ফিরিয়ে আনা সম্ভব নয়।')) {
-      this.srs.resetAll();
-      alert('শিখন অগ্রগতি রিসেট করা হয়েছে। দিন ১ এ ফিরে যাওয়া হয়েছে।');
-      window.location.reload();
-    }
+    this.openConfirmModal({
+      title: 'সমস্ত অগ্রগতি রিসেট করবেন?',
+      desc: 'আপনার সমস্ত শিখন রেকর্ড ও SRS অগ্রগতি স্থায়ীভাবে মুছে প্রথম দিনে ফিরে যাবে। এটি পুনরায় ফিরিয়ে আনা সম্ভব নয়।',
+      stayText: 'বাতিল করুন',
+      leaveText: 'হ্যাঁ, রিসেট করুন',
+      danger: true,
+      onAccept: () => {
+        this.srs.resetAll();
+        this.showToast('শিখন অগ্রগতি রিসেট করা হয়েছে। দিন ১-এ ফিরে যাওয়া হচ্ছে...');
+        setTimeout(() => window.location.reload(), 900);
+      }
+    });
   }
 
   async restoreFromAnyBackupUI() {
     try {
       const restoredCount = await this.srs.restoreFromAnyBackup();
       if (restoredCount > 0) {
-        alert(`সফলভাবে ${restoredCount}টি শব্দের অগ্রগতি অভ্যন্তরীণ ব্যাকআপ থেকে উদ্ধার করা হয়েছে!`);
+        this.showToast(`সফলভাবে ${restoredCount}টি শব্দের অগ্রগতি অভ্যন্তরীণ ব্যাকআপ থেকে উদ্ধার করা হয়েছে!`);
         this.renderHome();
         this.updateStorageStatusUI();
       } else {
-        alert('ডিভাইসের অভ্যন্তরীণ ব্যাকআপে কোনো শিখন রেকর্ড পাওয়া যায়নি। আপনি যদি পূর্বে JSON ব্যাকআপ ডাউনলোড করে থাকেন, তবে "রিস্টোর করুন" বাটনে চাপ দিয়ে ফাইলটি সিলেক্ট করুন।');
+        this.showToast('ডিভাইসের অভ্যন্তরীণ ব্যাকআপে কোনো শিখন রেকর্ড পাওয়া যায়নি। JSON ব্যাকআপ ফাইল থাকলে "রিস্টোর করুন" চাপুন।', 'error', 4200);
       }
     } catch (e) {
       console.error('Backup restoration failed:', e);
-      alert('ব্যাকআপ উদ্ধারে সমস্যা হয়েছে: ' + (e.message || 'অজানা ত্রুটি'));
+      this.showToast('ব্যাকআপ উদ্ধারে সমস্যা হয়েছে: ' + (e.message || 'অজানা ত্রুটি'), 'error');
     }
   }
 
