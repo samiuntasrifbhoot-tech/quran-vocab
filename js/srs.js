@@ -17,6 +17,54 @@ const SRS_STORAGE_KEY = 'quran_srs_state_v4';
 const SETTINGS_STORAGE_KEY = 'quran_settings_v4';
 const EMERGENCY_STORAGE_KEY = 'quran_srs_state_emergency';
 
+// Local (device timezone) date string YYYY-MM-DD — streak/daily logic must use
+// the learner's local day, not UTC (Bangladesh is UTC+6, so UTC dates roll
+// over at 6 AM local and broke streaks for early-morning study).
+export function localDateStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// ---- Placement Test helpers (pure functions, unit-testable) ----
+// The test walks levels 1→20 in order and samples 5 words spread across each
+// level (100 words) so a handful of answers can judge the whole level.
+export const PLACEMENT_SAMPLE_INDICES = [5, 28, 50, 72, 95];
+export const PLACEMENT_QUESTIONS_PER_LEVEL = 5;
+
+export function samplePlacementWords(levelWords) {
+  const words = Array.isArray(levelWords) ? levelWords : [];
+  if (words.length <= PLACEMENT_QUESTIONS_PER_LEVEL) return [...words];
+  const picked = [];
+  const usedIdx = new Set();
+  const pushIdx = (i) => {
+    if (i >= 0 && i < words.length && !usedIdx.has(i)) {
+      usedIdx.add(i);
+      picked.push(words[i]);
+    }
+  };
+  PLACEMENT_SAMPLE_INDICES.forEach(pushIdx);
+  // Top up with an even spread if clamping/dedup left us short (tiny levels)
+  const step = Math.max(1, Math.floor(words.length / PLACEMENT_QUESTIONS_PER_LEVEL));
+  for (let i = 0; picked.length < PLACEMENT_QUESTIONS_PER_LEVEL && i < words.length; i += step) {
+    pushIdx(i);
+  }
+  return picked;
+}
+
+// Per-level verdict: >=80% correct -> 'passed', <=20% -> 'stop' (higher
+// levels assumed beyond the learner), anything between -> 'partial'.
+// For the standard 5 questions this is exactly 4-5 / 2-3 / 0-1.
+export function scorePlacementLevel(correctCount, totalCount) {
+  const total = parseInt(totalCount, 10) || 0;
+  const correct = parseInt(correctCount, 10) || 0;
+  if (total <= 0) return 'skip';
+  if (correct >= Math.ceil(total * 0.8)) return 'passed';
+  if (correct <= Math.floor(total * 0.2)) return 'stop';
+  return 'partial';
+}
+
 export class SRSEngine {
   constructor() {
     this.records = {}; // word_id -> record
@@ -166,14 +214,16 @@ export class SRSEngine {
             const currentRec = allRecords[wid];
             const recTime = rec.last_reviewed_at || 0;
             const currTime = currentRec.last_reviewed_at || 0;
+            // Last change wins. On an exact timestamp tie, only a strictly
+            // higher reps count wins — a stale MASTERED copy must never
+            // override a newer/equal NEW state (e.g. a word the user just
+            // unticked in the library), or unticked words resurrect.
             if (recTime > currTime) {
               allRecords[wid] = rec;
               idbChangedRecords = true;
-            } else if (recTime === currTime) {
-              if ((rec.reps || 0) > (currentRec.reps || 0) || (rec.state === MasteryState.MASTERED && currentRec.state !== MasteryState.MASTERED)) {
-                allRecords[wid] = rec;
-                idbChangedRecords = true;
-              }
+            } else if (recTime === currTime && (rec.reps || 0) > (currentRec.reps || 0)) {
+              allRecords[wid] = rec;
+              idbChangedRecords = true;
             }
           }
         }
@@ -289,8 +339,19 @@ export class SRSEngine {
         if (memCount >= 5 || forceReset) {
           await offlineStorage.set('srs_state_backup_stable', stateObj);
           if (memCount >= 5) {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = localDateStr();
             await offlineStorage.set(`srs_state_backup_${today}`, stateObj);
+            // Prune daily snapshots: keep only the last 7 days so storage
+            // does not grow forever (one full state copy per day).
+            try {
+              const allKeys = await offlineStorage.keys();
+              const snapKeys = allKeys
+                .filter(k => typeof k === 'string' && /^srs_state_backup_\d{4}-\d{2}-\d{2}$/.test(k))
+                .sort();
+              for (const oldKey of snapKeys.slice(0, Math.max(0, snapKeys.length - 7))) {
+                await offlineStorage.delete(oldKey);
+              }
+            } catch (e) {}
           }
         }
       } catch (e) {
@@ -384,7 +445,7 @@ export class SRSEngine {
     if (!this.lastActiveDate) {
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateStr();
     if (this.lastActiveDate === today) return;
 
     const last = new Date(this.lastActiveDate);
@@ -397,7 +458,7 @@ export class SRSEngine {
   }
 
   recordActivity() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateStr();
     if (!this.lastActiveDate) {
       this.streak = 1;
       this.lastActiveDate = today;
@@ -423,7 +484,7 @@ export class SRSEngine {
     const d = parseInt(day, 10);
     this.completedDays[d] = {
       completedAt: Date.now(),
-      dateStr: new Date().toISOString().slice(0, 10),
+      dateStr: localDateStr(),
       ...stats
     };
     this.recordActivity();
@@ -477,9 +538,10 @@ export class SRSEngine {
       r.state = MasteryState.LEARNING;
       r.due_at = now + 12 * 60 * 60 * 1000; // review in 12 hours
     } else if (rating === 1) {
-      // Hard: barely remembered
-      r.wrong_count += 1;
-      r.consecutive_correct = Math.max(1, r.consecutive_correct);
+      // Hard: barely remembered — this is NOT a wrong answer (the learner did
+      // recall it), so wrong_count must not increase and accuracy stays fair.
+      // consecutive_correct is left unchanged: Hard neither breaks nor
+      // extends a correct streak; only the interval grows cautiously.
       r.interval = Math.max(1, Math.round((r.interval || 1) * 1.2));
       r.ease = Math.max(1.3, r.ease - 0.15);
       r.state = r.interval >= 7 ? MasteryState.FAMILIAR : MasteryState.LEARNING;
@@ -544,6 +606,10 @@ export class SRSEngine {
     return vocabList.filter(w => {
       const r = this.records[w.id];
       if (!r || r.state === MasteryState.NEW) return false;
+      // A word that has been answered correctly several times in a row again
+      // has recovered — it must leave the weak list instead of staying
+      // branded "weak" forever because of old mistakes.
+      if ((r.consecutive_correct || 0) >= 3) return false;
       return r.wrong_count >= 2 || (r.ratings_history.slice(-3).filter(rate => rate <= 1).length >= 2);
     });
   }
@@ -617,22 +683,29 @@ export class SRSEngine {
   }
 
   /**
-   * Generates Today's Mission tailored to user's 12-15 words curriculum and spaced intervals:
-   * 1. আজকের ১২টি নতুন শব্দ (Today's 12 new words)
-   * 2. কালকের ১২টি প্র্যাকটিস (Yesterday / Day - 1 words)
-   * 3. ৭ দিন আগের ১২টি প্র্যাকটিস (7 days ago / Day - 7 words)
-   * 4. ৩০ দিন আগের প্র্যাকটিস (30 days ago / Day - 30 words)
-   * 5. ওভারঅল দুর্বল ও রিভিউ প্র্যাকটিস (Overall review pool)
+   * Generates Today's Mission using ONE consistent pace — settings.wordsPerDay
+   * (default 22), raised to at least ceil(totalWords / 90) so that 90 days
+   * always cover the FULL curriculum (2,000 words → 23/day; 90 × 22 = 1,980
+   * would silently strand the last 20 words). Matches the 20 levels × 100
+   * words structure. Review buckets are built ONLY from words
+   * the learner actually learned (by when they were last reviewed), never by
+   * slicing the vocabulary list by day index — so skipping/jumping days can
+   * no longer surface never-learned words as "review". The due backlog is
+   * reported in full via dueTotal (the session shows the most overdue first;
+   * the rest stays due and carries over to the next sessions, not dropped).
    */
   getDailyMission(vocabList) {
     const timeMin = this.settings.dailyTimeMinutes || 15;
     const currentDay = this.currentDay;
-    const newWordsQuota = 12; // 12 new words per lesson
+    const wordsPerDay = Math.max(1, parseInt(this.settings.wordsPerDay, 10) || 22);
+    const newWordsQuota = Math.max(wordsPerDay, Math.ceil(vocabList.length / 90));
 
-    // Slice for current day (12 words per day)
-    const startIndex = (currentDay - 1) * 12;
-    const dayPool = vocabList.slice(startIndex, startIndex + 12);
-    
+    // Slice for current day (newWordsQuota words per day, in curriculum
+    // order — stride and quota must be the same number or pools overlap
+    // and the tail of the curriculum is never reached)
+    const startIndex = (currentDay - 1) * newWordsQuota;
+    const dayPool = vocabList.slice(startIndex, startIndex + newWordsQuota);
+
     // Pick unlearned new words from the pool first; fallback to any NEW words
     let newWords = dayPool.filter(w => !this.records[w.id] || this.records[w.id].state === MasteryState.NEW);
     if (newWords.length < newWordsQuota) {
@@ -640,32 +713,30 @@ export class SRSEngine {
       newWords = newWords.concat(remainingNew.slice(0, newWordsQuota - newWords.length));
     }
     newWords = newWords.slice(0, newWordsQuota);
+    const newIds = new Set(newWords.map(w => w.id));
 
-    // Yesterday's words (Day - 1):
-    let yesterdayWords = [];
-    if (currentDay > 1) {
-      const yStart = (currentDay - 2) * 12;
-      yesterdayWords = vocabList.slice(yStart, yStart + 12);
-    }
+    // Review buckets: only words actually learned, grouped by how long ago
+    // they were last reviewed (same idea as the Memorize Drill buckets).
+    const now = Date.now();
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    const learnedWords = vocabList.filter(w => {
+      const r = this.records[w.id];
+      return r && r.state !== MasteryState.NEW && r.last_reviewed_at > 0 && !newIds.has(w.id);
+    });
+    const reviewedAgo = (w, minDays, maxDays) => {
+      const diffDays = (now - this.records[w.id].last_reviewed_at) / oneDayMs;
+      return diffDays >= minDays && diffDays <= maxDays;
+    };
+    const yesterdayWords = learnedWords.filter(w => reviewedAgo(w, 0.5, 2.5)).slice(0, wordsPerDay);
+    const day7AgoWords = learnedWords.filter(w => reviewedAgo(w, 4, 12)).slice(0, wordsPerDay);
+    const day30AgoWords = learnedWords.filter(w => reviewedAgo(w, 18, 45)).slice(0, wordsPerDay);
 
-    // 7 days ago words (Day - 7):
-    let day7AgoWords = [];
-    if (currentDay > 7) {
-      const d7Start = (currentDay - 8) * 12;
-      day7AgoWords = vocabList.slice(d7Start, d7Start + 12);
-    }
-
-    // 30 days ago words (Day - 30):
-    let day30AgoWords = [];
-    if (currentDay > 30) {
-      const d30Start = (currentDay - 31) * 12;
-      day30AgoWords = vocabList.slice(d30Start, d30Start + 12);
-    }
-
-    // Overall practice pool: weak words or due words across the system
+    // Due pool: most overdue first. dueWords is capped for one session, but
+    // dueTotal reports the real backlog and unshown words remain due.
     const weak = this.getWeakWords(vocabList);
-    const due = this.getDueWords(vocabList);
-    const overallPool = Array.from(new Set([...weak, ...due])).filter(w => !newWords.some(x => x.id === w.id));
+    const due = this.getDueWords(vocabList)
+      .sort((a, b) => (this.records[a.id].due_at || 0) - (this.records[b.id].due_at || 0));
+    const overallPool = Array.from(new Set([...weak, ...due])).filter(w => !newIds.has(w.id));
 
     let phase = 'পর্ব ১: মৌলিক ভিত্তি (Foundation)';
     let lessonWhy = 'কুরআনের সর্বাধিক ব্যবহৃত মৌলিক অব্যয়, ক্রিয়া ও সর্বনাম যা প্রতিটি পাতায় একাধিকবার আসে।';
@@ -687,6 +758,7 @@ export class SRSEngine {
       day30AgoWords,
       overallWords: overallPool.slice(0, 8),
       dueWords: due.slice(0, 18),
+      dueTotal: due.length,
       weakWords: weak.slice(0, 8),
       quranPracticeCount: 5,
       estimatedMinutes: timeMin
@@ -710,6 +782,11 @@ export class SRSEngine {
   toggleWordLearned(wordId, targetState = null) {
     const r = this.getRecord(wordId);
     const now = Date.now();
+
+    // EVERY state change must stamp last_reviewed_at — including unticking.
+    // Without this, the storage merge (which compares last_reviewed_at) sees
+    // a tie after an untick and could restore the old MASTERED copy.
+    r.last_reviewed_at = now;
 
     if (targetState) {
       r.state = targetState;
@@ -736,6 +813,45 @@ export class SRSEngine {
   }
 
   /**
+   * Is this word still untouched (no record, or state NEW)?
+   * Reads this.records directly so it never creates a record as a side effect.
+   */
+  isWordNew(wordId) {
+    const r = this.records[wordId];
+    return !r || r.state === MasteryState.NEW;
+  }
+
+  /**
+   * Mark ONE word as already-known (used by the Placement Test). Produces
+   * exactly the record shape the library tick (toggleWordLearned) produces
+   * for a known word — MASTERED, 60-day interval, due in 60 days — but
+   * WITHOUT toggle semantics: a word that is not NEW is never touched
+   * (never downgraded, never re-marked). Does NOT save by itself; callers
+   * marking many words should use markWordsKnown(). Returns true only if
+   * the word was newly marked by this call.
+   */
+  markWordKnown(wordId) {
+    if (!this.isWordNew(wordId)) return false;
+    const r = this.getRecord(wordId);
+    const now = Date.now();
+    r.state = MasteryState.MASTERED;
+    r.interval = 60;
+    r.consecutive_correct = Math.max(3, (r.consecutive_correct || 0) + 1);
+    r.correct_count = (r.correct_count || 0) + 1;
+    r.last_reviewed_at = now;
+    r.due_at = now + 60 * 24 * 60 * 60 * 1000;
+    return true;
+  }
+
+  /** Mark many words as known with a single save. Returns the newly-marked count. */
+  markWordsKnown(wordIds) {
+    let marked = 0;
+    (wordIds || []).forEach(id => { if (this.markWordKnown(id)) marked += 1; });
+    if (marked > 0) this.saveState();
+    return marked;
+  }
+
+  /**
    * Generates a focused Memorize Drill deck strictly organized by retention buckets:
    * 1. শুরুতে নতুন শব্দ (New words)
    * 2. আগের দিন প্র্যাকটিস করা শব্দ (Yesterday's words ~ 1 day ago)
@@ -753,8 +869,8 @@ export class SRSEngine {
       const r = this.records[w.id];
       return !r || r.state === MasteryState.NEW;
     });
-    // Pick from current day/level area first
-    const wordsPerDay = 22;
+    // Pick from current day/level area first (same pace as the daily mission)
+    const wordsPerDay = Math.max(1, parseInt(this.settings.wordsPerDay, 10) || 22);
     const startIndex = (this.currentDay - 1) * wordsPerDay;
     const dayPool = vocabList.slice(startIndex, startIndex + wordsPerDay);
     let newWords = dayPool.filter(w => !this.records[w.id] || this.records[w.id].state === MasteryState.NEW);
@@ -835,10 +951,24 @@ export class SRSEngine {
     }, null, 2);
   }
 
-  importData(jsonString) {
+  importData(jsonString, validWordIds = null) {
     try {
       const data = JSON.parse(jsonString);
-      if (data.records) this.records = data.records;
+      // Validate before touching current progress: a foreign, corrupt, or
+      // empty backup must never wipe what the learner already has.
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+      if (data.version !== undefined) {
+        const v = parseInt(data.version, 10);
+        if (!Number.isFinite(v) || v < 1 || v > 5) return false;
+      }
+      if (!data.records || typeof data.records !== 'object' || Array.isArray(data.records)) return false;
+      const recordIds = Object.keys(data.records);
+      if (recordIds.length === 0) return false; // empty backup must not erase progress
+      if (validWordIds) {
+        const knownCount = recordIds.filter(id => validWordIds.has(id)).length;
+        if (knownCount === 0) return false; // none of the IDs belong to this app
+      }
+      this.records = data.records;
       if (data.history && Array.isArray(data.history)) this.history = data.history;
       if (data.streak !== undefined) this.streak = data.streak;
       if (data.lastActiveDate) this.lastActiveDate = data.lastActiveDate;
@@ -861,7 +991,7 @@ export class SRSEngine {
     this.streak = 1;
     this.currentDay = 1;
     this.completedDays = {};
-    this.lastActiveDate = new Date().toISOString().slice(0, 10);
+    this.lastActiveDate = localDateStr();
     this.saveState(true);
   }
 }
