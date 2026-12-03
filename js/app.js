@@ -1,4 +1,4 @@
-import { SRSEngine, MasteryState } from './srs.js';
+import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel } from './srs.js';
 import { offlineStorage } from './storage.js';
 
 export const VOCAB_CATEGORIES = [
@@ -76,6 +76,10 @@ class QuranApp {
     this.memorizeIndex = 0;
     this.isMemorizeRevealed = false;
     this.memorizeStats = { remembered: 0, repeat: 0 };
+
+    // Placement Test state (null when no test is running)
+    this.placement = null;
+    this._placementTimer = null;
 
     // Guided Daily Session state
     this.sessionQueue = [];
@@ -424,6 +428,7 @@ class QuranApp {
       this.populateSurahSelector();
       this.renderVocabScreen();
       this.updateStorageStatusUI();
+      this.maybeAutoBackup();
 
       // Dismiss Native Play Store Splash smoothly
       const splash = document.getElementById('app-splash-screen');
@@ -685,7 +690,7 @@ class QuranApp {
     // Update bottom nav active state and visibility
     const bottomNav = document.querySelector('.bottom-nav');
     if (bottomNav) {
-      const fullScreenViews = ['session', 'memorize'];
+      const fullScreenViews = ['session', 'memorize', 'placement'];
       if (fullScreenViews.includes(screenName)) {
         bottomNav.style.display = 'none';
       } else {
@@ -796,6 +801,12 @@ class QuranApp {
       return;
     }
 
+    // 3b. If in placement test screen
+    if (this.currentScreen === 'placement') {
+      this.confirmExitPlacement(true);
+      return;
+    }
+
     // 4. If in a sub-screen (vocab, learn, review, quran, progress)
     if (this.currentScreen && this.currentScreen !== 'home') {
       let prevScreen = 'home';
@@ -853,6 +864,12 @@ class QuranApp {
     // 3. If in memorize
     if (this.currentScreen === 'memorize') {
       this.confirmExitMemorize(false);
+      return;
+    }
+
+    // 3b. If in placement test
+    if (this.currentScreen === 'placement') {
+      this.confirmExitPlacement(false);
       return;
     }
 
@@ -1060,7 +1077,7 @@ class QuranApp {
             <div style="display:flex; align-items:center; gap:6px; font-weight:800; font-size:14px;">
               🔄 আজকের দিন রিভিশন
             </div>
-            <span style="font-size:10px; font-weight:400; opacity:0.85;">১২টি শব্দ পুনরায় ঝালাই</span>
+            <span style="font-size:10px; font-weight:400; opacity:0.85;">আজকের শব্দ পুনরায় ঝালাই</span>
           </button>
         `;
       } else {
@@ -1495,12 +1512,12 @@ class QuranApp {
     this.sessionStepIndex = 0;
     this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
 
-    // 1. আজকের ১২টি নতুন শব্দ শিখন (Study cards)
+    // 1. আজকের নতুন শব্দ শিখন (Study cards)
     mission.newWords.forEach(w => {
-      this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: 'আজকের ১২টি নতুন শব্দ' });
+      this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: 'আজকের নতুন শব্দ' });
     });
 
-    // 2. আজকের ১২টি নতুন শব্দের প্রাথমিক কুইজ
+    // 2. আজকের নতুন শব্দের প্রাথমিক কুইজ
     mission.newWords.forEach((w, idx) => {
       const qType = (idx % 2 === 0) ? 'ar_to_bn' : 'bn_to_ar';
       this.sessionQueue.push({
@@ -1512,27 +1529,27 @@ class QuranApp {
       });
     });
 
-    // 3. কালকের (গতকালকের) ১২টি শব্দ প্র্যাকটিস
+    // 3. কালকের (গতকালকের) শব্দ প্র্যাকটিস
     if (mission.yesterdayWords && mission.yesterdayWords.length > 0) {
       mission.yesterdayWords.forEach(w => {
         this.sessionQueue.push({
           type: 'active_recall',
           word: w,
           qType: 'ar_to_bn',
-          stageLabel: 'কালকের ১২টি শব্দের প্র্যাকটিস',
+          stageLabel: 'কালকের শব্দের প্র্যাকটিস',
           ...this.generateQuizOptions(w, 'ar_to_bn')
         });
       });
     }
 
-    // 4. ৭ দিন আগের ১২টি শব্দ প্র্যাকটিস
+    // 4. ৭ দিন আগের শব্দ প্র্যাকটিস
     if (mission.day7AgoWords && mission.day7AgoWords.length > 0) {
       mission.day7AgoWords.forEach(w => {
         this.sessionQueue.push({
           type: 'active_recall',
           word: w,
           qType: 'bn_to_ar',
-          stageLabel: '৭ দিন আগের ১২টি শব্দ প্র্যাকটিস',
+          stageLabel: '৭ দিন আগের শব্দ প্র্যাকটিস',
           ...this.generateQuizOptions(w, 'bn_to_ar')
         });
       });
@@ -2312,6 +2329,10 @@ class QuranApp {
     const item = this.sessionQueue[this.sessionStepIndex];
     const word = item ? item.word : null;
 
+    // Remember the per-word result so the Skip Exam summary can rate each
+    // word by the learner's OWN answer for that word (not a blanket rating).
+    if (item) item.userCorrect = isCorrect;
+
     this.sessionStats.quizTotal += 1;
     if (isCorrect) this.sessionStats.quizCorrect += 1;
 
@@ -2530,15 +2551,23 @@ class QuranApp {
       }
     } catch (e) {}
 
+    // A session just finished — silently refresh the Downloads auto-backup
+    // if progress changed during it.
+    this.maybeAutoBackup();
+
     if (this.isSkipExam || item.isSkipExam) {
       const isPassed = accuracy >= 80;
       const targetDay = item.targetExamDay || this.targetExamDay || (this.srs.currentDay + 1);
       const targetLvl = item.targetExamLevel || this.targetExamLevel || Math.min(20, Math.ceil(targetDay / 4.5));
 
+      // Rate EVERY tested word by the learner's own answer for that word:
+      // correct → Easy (3), wrong → Again (0). Previously a pass gave every
+      // word Easy — including words answered wrong — hiding them from
+      // review for months. Passing only unlocks the day jump.
+      this.sessionQueue.filter(it => it.type === 'active_recall' && it.word).forEach(it => {
+        this.srs.rateWord(it.word.id, it.userCorrect ? 3 : 0);
+      });
       if (isPassed) {
-        this.sessionQueue.filter(it => it.type === 'active_recall' && it.word).forEach(it => {
-          this.srs.rateWord(it.word.id, 3);
-        });
         this.srs.jumpToDay(targetDay);
         this.srs.saveState();
       }
@@ -2601,12 +2630,12 @@ class QuranApp {
           <div class="session-complete-icon">🌟🎉</div>
           <div class="session-complete-title">আলহামদুলিল্লাহ! দিন ${this.srs.currentDay}-এর মিশন সম্পন্ন</div>
           <div class="session-complete-sub">
-            আপনি আজকের নির্ধারিত ১২টি নতুন শব্দ ও কুরআন আয়াত অনুশীলন সফলভাবে শেষ করেছেন। আপনি চাইলে সাথে সাথেই পরবর্তী দিন শুরু করতে পারেন অথবা হোম স্ক্রিনে ফিরতে পারেন।
+            আপনি আজকের নির্ধারিত নতুন শব্দ ও কুরআন আয়াত অনুশীলন সফলভাবে শেষ করেছেন। আপনি চাইলে সাথে সাথেই পরবর্তী দিন শুরু করতে পারেন অথবা হোম স্ক্রিনে ফিরতে পারেন।
           </div>
 
           <div class="mission-targets-grid" style="margin-bottom:24px;">
             <div class="target-item">
-              <div class="target-val">${this.sessionStats.newCount || 12}</div>
+              <div class="target-val">${this.sessionStats.newCount || (this.srs.settings.wordsPerDay || 22)}</div>
               <div class="target-lbl">নতুন শব্দ</div>
             </div>
             <div class="target-item">
@@ -3331,6 +3360,26 @@ class QuranApp {
   }
 
   toggleWordCheckbox(wordId) {
+    const existing = this.srs.records[wordId];
+    const isLearned = existing && (existing.state === MasteryState.MASTERED || existing.state === MasteryState.STRONG);
+    if (isLearned) {
+      // Unticking a learned word wipes its whole learning history — ask
+      // first so one accidental tap cannot erase it.
+      const word = this.vocab ? this.vocab.find(w => w.id === wordId) : null;
+      this.openConfirmModal({
+        title: 'শেখা শব্দের টিক তুলে নেবেন?',
+        desc: `এই শব্দটি (${word ? word.lemma_ar + ' — ' + word.primary_meaning_bn : wordId}) "শেখা" তালিকা থেকে সরে যাবে এবং এর শিখন ইতিহাস মুছে যাবে। পরে আবার টিক দিতে পারবেন, কিন্তু আগের অগ্রগতি ফিরবে না।`,
+        stayText: 'না, থাকুক',
+        leaveText: 'হ্যাঁ, টিক তুলে নিন',
+        danger: true,
+        onAccept: () => this._applyWordToggle(wordId)
+      });
+      return;
+    }
+    this._applyWordToggle(wordId);
+  }
+
+  _applyWordToggle(wordId) {
     const updatedRecord = this.srs.toggleWordLearned(wordId);
     const isMastered = (updatedRecord.state === MasteryState.MASTERED || updatedRecord.state === MasteryState.STRONG);
 
@@ -3861,6 +3910,378 @@ class QuranApp {
           : '✓ আপনার পূর্ববর্তী সকল রেকর্ড সুরক্ষিত রয়েছে'
       },
       onAccept: () => {
+        this.switchScreen('home', false);
+      }
+    });
+  }
+
+  // ================= PLACEMENT TEST (আগে থেকে জানা শব্দ যাচাই) =================
+  // Walks levels 1→20 in order, samples 5 spread-out words per level and
+  // asks their Bengali meaning (4 options + an honest "জানি না" button).
+  // 4-5 correct  -> the whole level's NEW words are marked known (MASTERED).
+  // 2-3 correct  -> only the correctly answered sampled words are marked.
+  // 0-1 correct  -> the test stops; higher levels are assumed beyond him.
+  // Words that are not NEW are never downgraded or re-marked.
+
+  _bnNum(n) {
+    return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d, 10)]);
+  }
+
+  _placementLevels() {
+    const levels = [...new Set((this.vocab || []).map(w => w.level).filter(l => typeof l === 'number'))];
+    return levels.sort((a, b) => a - b);
+  }
+
+  startPlacementTest() {
+    if (!this.vocab || this.vocab.length === 0) {
+      this.showToast('শব্দভাণ্ডার এখনো লোড হয়নি, একটু পরে আবার চেষ্টা করুন।', 'error');
+      return;
+    }
+    const levels = this._placementLevels();
+    if (levels.length === 0) {
+      this.showToast('শব্দের লেভেল তথ্য পাওয়া যায়নি।', 'error');
+      return;
+    }
+    this.placement = {
+      levels,
+      levelPos: 0,
+      questions: [],
+      qIndex: 0,
+      levelCorrect: 0,
+      answered: false,
+      totalMarked: 0,
+      levelsPassed: 0,
+      levelsPartial: 0,
+      levelsTested: 0,
+      stoppedEarly: false,
+      finished: false
+    };
+    this.switchScreen('placement');
+    if (!this._placementBuildLevel()) {
+      this._placementFinishTest();
+    }
+  }
+
+  // Builds the question set for the current level. Returns false when there
+  // are no levels left (test should finish).
+  _placementBuildLevel() {
+    const p = this.placement;
+    if (!p || p.levelPos >= p.levels.length) return false;
+    const level = p.levels[p.levelPos];
+    const levelWords = this.vocab.filter(w => w.level === level);
+    const sampled = samplePlacementWords(levelWords);
+    if (sampled.length === 0) {
+      // Empty level (should not happen) — skip ahead safely.
+      p.levelPos += 1;
+      return this._placementBuildLevel();
+    }
+    p.currentLevel = level;
+    p.levelWords = levelWords;
+    p.questions = this.shuffleArray(sampled.map(w => ({
+      word: w,
+      userCorrect: false,
+      ...this._placementBuildOptions(w, levelWords)
+    })));
+    p.qIndex = 0;
+    p.levelCorrect = 0;
+    p.answered = false;
+    this.renderPlacementQuestion();
+    return true;
+  }
+
+  // 4 options: the word's Bengali meaning + 3 distractors from the SAME
+  // level (distinct meanings, never the target's own meaning text).
+  _placementBuildOptions(word, levelWords) {
+    const pool = (levelWords && levelWords.length > 1)
+      ? levelWords.filter(w => w.id !== word.id && w.primary_meaning_bn !== word.primary_meaning_bn)
+      : this.vocab.filter(w => w.id !== word.id && w.primary_meaning_bn !== word.primary_meaning_bn);
+    const seen = new Set([word.primary_meaning_bn]);
+    const distractors = [];
+    this.shuffleArray([...pool]).forEach(w => {
+      if (distractors.length < 3 && !seen.has(w.primary_meaning_bn)) {
+        seen.add(w.primary_meaning_bn);
+        distractors.push(w);
+      }
+    });
+    const choices = this.shuffleArray([word, ...distractors]);
+    return {
+      options: choices.map(c => c.primary_meaning_bn),
+      correctIndex: choices.findIndex(c => c.id === word.id)
+    };
+  }
+
+  renderPlacementQuestion() {
+    const p = this.placement;
+    const container = document.getElementById('placement-body-container');
+    const title = document.getElementById('placement-step-title');
+    const counter = document.getElementById('placement-step-counter');
+    const progressBar = document.getElementById('placement-progress-bar');
+    if (!p || !container) return;
+
+    const item = p.questions[p.qIndex];
+    if (!item) return;
+    const word = item.word;
+    const totalLevels = p.levels.length;
+    const totalQ = p.questions.length;
+
+    if (title) title.textContent = `জানা শব্দ যাচাই — লেভেল ${this._bnNum(p.currentLevel)}`;
+    if (counter) counter.textContent = `লেভেল ${this._bnNum(p.currentLevel)} / ${this._bnNum(totalLevels)} • প্রশ্ন ${this._bnNum(p.qIndex + 1)} / ${this._bnNum(totalQ)}`;
+    if (progressBar) {
+      const doneLevels = p.levelPos;
+      const pct = Math.round(((doneLevels + (p.qIndex / Math.max(1, totalQ))) / Math.max(1, totalLevels)) * 100);
+      progressBar.style.width = `${pct}%`;
+    }
+
+    let optionsHtml = '';
+    item.options.forEach((opt, idx) => {
+      optionsHtml += `
+        <button class="quiz-opt-btn" id="placement-opt-${idx}" onclick="app.submitPlacementAnswer(${idx})">
+          <span>${opt}</span>
+          <span class="quiz-indicator" id="placement-ind-${idx}"></span>
+        </button>
+      `;
+    });
+
+    container.innerHTML = `
+      <div class="session-step-card">
+        <span class="session-step-label">লেভেল যাচাই পরীক্ষা</span>
+        <div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">এই শব্দটির সঠিক অর্থ কোনটি?</div>
+        <div class="flashcard-ar" style="font-size:46px; margin: 10px 0;">${word.lemma_ar}</div>
+        ${this.srs.settings.transliteration && word.transliteration ? `<div style="font-size:13px; color:var(--gold); margin-bottom:4px;">${word.transliteration}</div>` : ''}
+
+        <div style="margin-top:16px;" id="placement-options-group">
+          ${optionsHtml}
+        </div>
+
+        <button class="pill-btn" id="placement-dontknow-btn" style="width:100%; margin-top:10px; border:1px dashed var(--border); padding:12px;" onclick="app.submitPlacementAnswer(-1)">
+          🤔 জানি না — আন্দাজ করব না
+        </button>
+
+        <div id="placement-feedback-box" style="display:none; margin-top:14px; text-align:left;"></div>
+
+        <button id="placement-next-btn" class="btn-primary" style="display:none; margin-top:16px;" onclick="app.nextPlacementQuestion()">
+          পরবর্তী প্রশ্ন ▸
+        </button>
+
+        <button class="pill-btn" style="width:100%; margin-top:14px; border:1px solid var(--border); padding:10px;" onclick="app.confirmExitPlacement(false)">
+          পরে করব — এখানেই থামুন
+        </button>
+      </div>
+    `;
+  }
+
+  // selectedIndex === -1 means the "জানি না" button: never a guess, never correct.
+  submitPlacementAnswer(selectedIndex) {
+    const p = this.placement;
+    if (!p || p.answered) return;
+    const item = p.questions[p.qIndex];
+    if (!item) return;
+    p.answered = true;
+
+    const isCorrect = selectedIndex === item.correctIndex;
+    item.userCorrect = isCorrect;
+    if (isCorrect) p.levelCorrect += 1;
+
+    try { if (navigator.vibrate) navigator.vibrate(isCorrect ? 35 : 60); } catch (e) {}
+
+    document.querySelectorAll('#placement-options-group .quiz-opt-btn').forEach(btn => btn.style.pointerEvents = 'none');
+    const dkBtn = document.getElementById('placement-dontknow-btn');
+    if (dkBtn) dkBtn.style.display = 'none';
+
+    const selectedBtn = selectedIndex >= 0 ? document.getElementById(`placement-opt-${selectedIndex}`) : null;
+    const correctBtn = document.getElementById(`placement-opt-${item.correctIndex}`);
+    if (correctBtn) correctBtn.classList.add('correct');
+    if (selectedBtn && !isCorrect) selectedBtn.classList.add('wrong');
+
+    const word = item.word;
+    const feedbackBox = document.getElementById('placement-feedback-box');
+    if (feedbackBox) {
+      feedbackBox.className = isCorrect ? 'subtle-feedback-correct' : 'subtle-feedback-wrong';
+      feedbackBox.style.display = 'block';
+      feedbackBox.innerHTML = isCorrect
+        ? `<div style="font-weight:700; font-size:14px;">✓ সঠিক উত্তর!</div>
+           <div style="font-size:12.5px; opacity:0.95;"><strong>${word.lemma_ar}</strong> — ${word.primary_meaning_bn} (${word.primary_meaning_en})</div>`
+        : `<div style="font-weight:700; font-size:14px;">${selectedIndex === -1 ? 'সমস্যা নেই — আন্দাজ না করাই সঠিক কাজ।' : '✕ ঠিক হয়নি'}</div>
+           <div style="font-size:13px;">সঠিক অর্থ: <strong>${word.primary_meaning_bn}</strong> (${word.primary_meaning_en})</div>
+           <div style="font-size:11.5px; margin-top:2px; opacity:0.85;">এই শব্দটি এখনো "জানা" হিসেবে ধরা হবে না — পরে স্বাভাবিকভাবে শিখবেন।</div>`;
+    }
+
+    const nextBtn = document.getElementById('placement-next-btn');
+    if (isCorrect) {
+      // Auto-advance on correct answers, like the daily session quiz
+      if (this._placementTimer) clearTimeout(this._placementTimer);
+      this._placementTimer = setTimeout(() => { this.nextPlacementQuestion(); }, 1100);
+      if (nextBtn) nextBtn.style.display = 'block';
+    } else if (nextBtn) {
+      nextBtn.style.display = 'block';
+      nextBtn.textContent = 'বুঝেছি, পরবর্তী প্রশ্ন ▸';
+    }
+  }
+
+  nextPlacementQuestion() {
+    if (this._placementTimer) { clearTimeout(this._placementTimer); this._placementTimer = null; }
+    const p = this.placement;
+    if (!p) return;
+    p.qIndex += 1;
+    p.answered = false;
+    if (p.qIndex < p.questions.length) {
+      this.renderPlacementQuestion();
+    } else {
+      this._placementFinishLevel();
+    }
+  }
+
+  _placementFinishLevel() {
+    const p = this.placement;
+    if (!p) return;
+    const total = p.questions.length;
+    const verdict = scorePlacementLevel(p.levelCorrect, total);
+    p.levelsTested += 1;
+
+    let markedNow = 0;
+    let verdictTitle = '';
+    let verdictDesc = '';
+
+    if (verdict === 'passed') {
+      // Whole level counts as known — but only words still NEW are marked;
+      // already-learned words keep their own records untouched.
+      markedNow = this.srs.markWordsKnown(p.levelWords.map(w => w.id));
+      p.levelsPassed += 1;
+      verdictTitle = `🎉 লেভেল ${this._bnNum(p.currentLevel)} পাস!`;
+      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। এই লেভেলের বাকি সব নতুন শব্দ "জানা (আয়ত্তে)" হিসেবে চিহ্নিত করা হলো — এই লেভেলে নতুন করে ${this._bnNum(markedNow)}টি শব্দ যোগ হলো।`;
+    } else if (verdict === 'partial') {
+      const correctIds = p.questions.filter(q => q.userCorrect).map(q => q.word.id);
+      markedNow = this.srs.markWordsKnown(correctIds);
+      p.levelsPartial += 1;
+      verdictTitle = `আংশিক জানা — লেভেল ${this._bnNum(p.currentLevel)}`;
+      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। শুধু সঠিক উত্তর দেওয়া শব্দগুলো "জানা" হিসেবে চিহ্নিত হলো (${this._bnNum(markedNow)}টি)। বাকি শব্দগুলো পরে স্বাভাবিকভাবে শিখবেন।`;
+    } else {
+      // 'stop' (or an unexpected verdict): higher levels assumed beyond him.
+      p.stoppedEarly = true;
+      verdictTitle = `এখানেই থামছি — লেভেল ${this._bnNum(p.currentLevel)}`;
+      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক হয়েছে। মনে হচ্ছে এই লেভেল থেকে শব্দগুলো এখনো আপনার শেখা হয়নি — তাই পরের লেভেলগুলো আর যাচাই করা হলো না। এটাই সঠিক পদ্ধতি: জানা শব্দগুলোই শুধু চিহ্নিত হবে।`;
+    }
+
+    p.totalMarked += markedNow;
+    p.lastVerdict = { verdict, title: verdictTitle, desc: verdictDesc };
+    this._placementRenderLevelResult();
+  }
+
+  _placementRenderLevelResult() {
+    const p = this.placement;
+    const container = document.getElementById('placement-body-container');
+    const counter = document.getElementById('placement-step-counter');
+    const progressBar = document.getElementById('placement-progress-bar');
+    if (!p || !container || !p.lastVerdict) return;
+
+    if (counter) counter.textContent = `লেভেল ${this._bnNum(p.currentLevel)} / ${this._bnNum(p.levels.length)} সম্পন্ন`;
+    if (progressBar) {
+      progressBar.style.width = `${Math.round(((p.levelPos + 1) / Math.max(1, p.levels.length)) * 100)}%`;
+    }
+
+    const isLast = p.stoppedEarly || (p.levelPos + 1 >= p.levels.length);
+    container.innerHTML = `
+      <div class="session-step-card" style="text-align:center;">
+        <div style="font-size:20px; font-weight:800; color:var(--text-primary); margin-bottom:10px;">${p.lastVerdict.title}</div>
+        <p style="font-size:14px; color:var(--text-secondary); line-height:1.65; margin-bottom:14px;">${p.lastVerdict.desc}</p>
+        <div style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:18px;">
+          এখন পর্যন্ত মোট ${this._bnNum(p.totalMarked)}টি শব্দ "জানা" হিসেবে চিহ্নিত হয়েছে
+        </div>
+        <button class="btn-primary" onclick="app.advancePlacementLevel()">
+          ${isLast ? 'ফলাফল দেখুন ▸' : `পরবর্তী লেভেল (${this._bnNum(p.currentLevel + 1)}) শুরু করুন ▸`}
+        </button>
+        <button class="pill-btn" style="width:100%; margin-top:12px; border:1px solid var(--border); padding:10px;" onclick="app.finishPlacementEarly()">
+          এখানেই শেষ করুন — যা চিহ্নিত হয়েছে তা থাকবে
+        </button>
+      </div>
+    `;
+  }
+
+  advancePlacementLevel() {
+    const p = this.placement;
+    if (!p) return;
+    if (p.stoppedEarly) { this._placementFinishTest(); return; }
+    p.levelPos += 1;
+    if (p.levelPos >= p.levels.length) { this._placementFinishTest(); return; }
+    if (!this._placementBuildLevel()) this._placementFinishTest();
+  }
+
+  // Quit from the level-result card: everything marked so far is already saved.
+  finishPlacementEarly() {
+    this._placementFinishTest();
+  }
+
+  _placementFinishTest() {
+    const p = this.placement;
+    const container = document.getElementById('placement-body-container');
+    const title = document.getElementById('placement-step-title');
+    const counter = document.getElementById('placement-step-counter');
+    const progressBar = document.getElementById('placement-progress-bar');
+    if (!p) { this.switchScreen('home'); return; }
+    p.finished = true;
+
+    this.srs.recordActivity();
+    this.srs.saveState();
+    // Progress changed — let the automatic backup pick it up right away.
+    this.maybeAutoBackup();
+
+    const totalLearned = this.srs.getActiveLearnedWords(this.vocab).length;
+    if (title) title.textContent = 'জানা শব্দ যাচাই — ফলাফল';
+    if (counter) counter.textContent = 'সম্পন্ন ✓';
+    if (progressBar) progressBar.style.width = '100%';
+    if (container) {
+      container.innerHTML = `
+        <div class="session-step-card" style="text-align:center;">
+          <div style="font-size:34px; margin-bottom:6px;">🎯</div>
+          <div style="font-size:20px; font-weight:800; color:var(--text-primary); margin-bottom:10px;">যাচাই সম্পন্ন!</div>
+          <p style="font-size:14px; color:var(--text-secondary); line-height:1.7; margin-bottom:16px;">
+            পূর্ণ পাস করা লেভেল: <strong>${this._bnNum(p.levelsPassed)}টি</strong><br>
+            আংশিক জানা লেভেল: <strong>${this._bnNum(p.levelsPartial)}টি</strong><br>
+            এই টেস্টে নতুন করে "জানা" চিহ্নিত হয়েছে: <strong>${this._bnNum(p.totalMarked)}টি শব্দ</strong>
+          </p>
+          <div style="background:var(--surface-alt); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:12px; margin-bottom:18px;">
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">আপনার মোট শেখা শব্দ এখন</div>
+            <div style="font-size:22px; font-weight:800; color:var(--primary);">${this._bnNum(totalLearned)}টি</div>
+          </div>
+          <button class="btn-primary" onclick="app.exitPlacementToHome()">হোমে ফিরে যান</button>
+        </div>
+      `;
+    }
+    this.placement = null;
+  }
+
+  exitPlacementToHome() {
+    if (this._placementTimer) { clearTimeout(this._placementTimer); this._placementTimer = null; }
+    this.placement = null;
+    this.switchScreen('home');
+    this.renderHome();
+  }
+
+  confirmExitPlacement(isFromBack = false) {
+    if (isFromBack && typeof window !== 'undefined' && window.history) {
+      window.history.pushState({ appScreen: 'placement' }, '');
+    }
+    const p = this.placement;
+    // Nothing in progress (e.g. summary already shown) — just go home.
+    if (!p || p.finished) { this.exitPlacementToHome(); return; }
+    const marked = p.totalMarked || 0;
+    this.openConfirmModal({
+      title: 'যাচাই টেস্ট বন্ধ করবেন?',
+      desc: 'এখন পর্যন্ত যেসব শব্দ "জানা" হিসেবে চিহ্নিত হয়েছে, সেগুলো সংরক্ষিত থাকবে। বাকি লেভেলগুলো পরে আবার যেকোনো সময় যাচাই করতে পারবেন।',
+      stayText: 'টেস্ট চালিয়ে যান',
+      leaveText: 'হোমে ফিরে যান',
+      progress: {
+        label: `লেভেল ${this._bnNum(p.currentLevel || 1)} / ${this._bnNum(p.levels.length)} চলছে`,
+        pct: Math.round(((p.levelPos) / Math.max(1, p.levels.length)) * 100),
+        savedText: marked > 0
+          ? `✓ ইতিমধ্যে ${this._bnNum(marked)}টি শব্দ "জানা" হিসেবে সংরক্ষিত হয়েছে`
+          : '✓ আপনার পূর্ববর্তী সকল শিখন রেকর্ড সুরক্ষিত রয়েছে'
+      },
+      onAccept: () => {
+        if (this._placementTimer) { clearTimeout(this._placementTimer); this._placementTimer = null; }
+        this.srs.saveState();
+        this.maybeAutoBackup();
+        this.placement = null;
         this.switchScreen('home', false);
       }
     });
@@ -4740,6 +5161,15 @@ class QuranApp {
     this.srs.saveState();
     this.closeModal('onboarding-modal');
     this.renderHome();
+    // Offer the Placement Test once, right after onboarding: it detects the
+    // words he already knows so he never has to tick them one by one.
+    this.openConfirmModal({
+      title: 'আগে থেকে জানা শব্দগুলো যাচাই করবেন?',
+      desc: 'ছোট্ট একটি টেস্ট দিন — লেভেল অনুযায়ী কয়েকটি শব্দের অর্থ জিজ্ঞেস করা হবে। যেসব শব্দ আপনি আগে থেকেই জানেন, সেগুলো নিজে থেকেই "জানা" হিসেবে চিহ্নিত হয়ে যাবে — হাতে একটা একটা টিক দিতে হবে না। না জানলে "জানি না" বাটন আছে, আন্দাজ করার দরকার নেই।',
+      stayText: 'পরে করব',
+      leaveText: 'এখনই টেস্ট দিই',
+      onAccept: () => { this.startPlacementTest(); }
+    });
   }
 
   notifyNoArabicVoiceOnce() {
@@ -4799,6 +5229,50 @@ class QuranApp {
     } catch (e) {
       console.warn('Speech synthesis error:', e);
       if (typeof onError === 'function') onError(e);
+    }
+  }
+
+  /**
+   * Automatic backup (audit 1.5): when progress has changed since the last
+   * auto-backup, silently write the export JSON to a FIXED file in Downloads
+   * (quran-vocab-auto-backup.json, overwritten each time) via AndroidBridge.
+   * Runs on app start and whenever a session summary is shown. No toasts —
+   * only the subtle status line in Settings is updated.
+   */
+  maybeAutoBackup() {
+    try {
+      if (typeof window === 'undefined' || !window.AndroidBridge || typeof window.AndroidBridge.saveBackupJson !== 'function') return;
+      if (this._autoBackupPending) return; // waiting for storage permission grant
+      if (!this.srs || !this.srs.records) return;
+
+      let learnedCount = 0;
+      let totalReps = 0;
+      Object.values(this.srs.records).forEach(r => {
+        if (!r) return;
+        if (r.state && r.state !== 'NEW') learnedCount += 1;
+        totalReps += r.reps || 0;
+      });
+      if (learnedCount === 0) return;
+
+      const signature = `${learnedCount}:${totalReps}:${this.srs.currentDay}:${Object.keys(this.srs.completedDays || {}).length}`;
+      let lastSig = null;
+      try { lastSig = localStorage.getItem('quran_auto_backup_signature'); } catch (e) {}
+      if (lastSig === signature) return; // nothing changed since last auto-backup
+
+      const savedName = window.AndroidBridge.saveBackupJson('quran-vocab-auto-backup.json', this.srs.exportData());
+      if (savedName === '__PENDING_PERMISSION__') {
+        this._autoBackupPending = true;
+        return;
+      }
+      if (savedName) {
+        try {
+          localStorage.setItem('quran_auto_backup_signature', signature);
+          localStorage.setItem('quran_auto_backup_at', new Date().toISOString());
+        } catch (e) {}
+        this.updateStorageStatusUI();
+      }
+    } catch (err) {
+      console.warn('[Auto Backup] Failed silently:', err);
     }
   }
 
@@ -4890,15 +5364,43 @@ class QuranApp {
         return;
       }
 
+      // Validate the backup before offering a restore (audit 1.6): version
+      // must be one this app writes, the file must not be empty, and its
+      // word IDs must belong to this app's vocabulary.
+      if (parsed.version !== undefined) {
+        const v = parseInt(parsed.version, 10);
+        if (!Number.isFinite(v) || v < 1 || v > 5) {
+          this.showToast('এই ব্যাকআপ ফাইলের version এই অ্যাপের সঙ্গে মেলে না।', 'error');
+          return;
+        }
+      }
+      const backupRecordIds = Object.keys(parsed.records);
+      if (backupRecordIds.length === 0) {
+        this.showToast('এই ব্যাকআপ ফাইলটি খালি — এতে কোনো শেখা শব্দ নেই।', 'error');
+        return;
+      }
+      let validIdSet = null;
+      if (this.vocab && this.vocab.length > 0) {
+        validIdSet = new Set(this.vocab.map(w => w.id));
+        const knownCount = backupRecordIds.filter(id => validIdSet.has(id)).length;
+        if (knownCount === 0) {
+          this.showToast('এই ফাইলটি এই অ্যাপের ব্যাকআপ মনে হচ্ছে না — শব্দের ID মিলছে না।', 'error');
+          return;
+        }
+      }
+
       const backupRecords = Object.values(parsed.records);
       const backupLearnedCount = backupRecords.filter(r => r && r.state && r.state !== 'NEW').length;
       const backupDay = Math.min(90, Math.max(1, parseInt(parsed.currentDay, 10) || 1));
       const exportDateLabel = this.formatBackupDateBn(parsed.exportedAt);
       const currentLearnedCount = this.srs.getActiveLearnedWords(this.vocab).length;
+      const regressionWarning = backupLearnedCount < currentLearnedCount
+        ? `\n⚠️ সতর্কতা: এই ব্যাকআপে আপনার বর্তমান অগ্রগতির চেয়ে ${currentLearnedCount - backupLearnedCount}টি শেখা শব্দ কম আছে — রিস্টোর করলে সেই নতুন অগ্রগতি হারিয়ে যাবে।`
+        : '';
 
       this.openConfirmModal({
         title: 'ব্যাকআপ থেকে ডেটা রিস্টোর করবেন?',
-        desc: `এই ব্যাকআপ ফাইলটি ইমপোর্ট করলে আপনার বর্তমান অগ্রগতি (${currentLearnedCount}টি শেখা শব্দ) প্রতিস্থাপিত হবে।\nব্যাকআপের তারিখ: ${exportDateLabel} • শেখা শব্দ: ${backupLearnedCount}টি (দিন ${backupDay})।`,
+        desc: `এই ব্যাকআপ ফাইলটি ইমপোর্ট করলে আপনার বর্তমান অগ্রগতি (${currentLearnedCount}টি শেখা শব্দ) প্রতিস্থাপিত হবে।\nব্যাকআপের তারিখ: ${exportDateLabel} • শেখা শব্দ: ${backupLearnedCount}টি (দিন ${backupDay})।${regressionWarning}`,
         stayText: 'বাতিল করুন',
         leaveText: 'হ্যাঁ, রিস্টোর করুন',
         danger: true,
@@ -4908,7 +5410,7 @@ class QuranApp {
           savedText: `📅 ব্যাকআপ তৈরির সময়: ${exportDateLabel}`
         },
         onAccept: async () => {
-          const ok = this.srs.importData(rawText);
+          const ok = this.srs.importData(rawText, validIdSet);
           if (ok) {
             await this.srs.flushStorage();
             this.showToast('ডেটা সফলভাবে রিস্টোর হয়েছে! রিলোড হচ্ছে...');
@@ -4960,6 +5462,14 @@ class QuranApp {
       const activeLearned = this.srs.getActiveLearnedWords(this.vocab).length;
       const totalRecs = Object.keys(this.srs.records).length;
       countElem.textContent = `${activeLearned}টি শেখা শব্দ (${totalRecs}টি সক্রিয় ট্র্যাকিং রেকর্ড), দিন ${this.srs.currentDay}`;
+    }
+    const autoElem = document.getElementById('auto-backup-status');
+    if (autoElem) {
+      let at = null;
+      try { at = localStorage.getItem('quran_auto_backup_at'); } catch (e) {}
+      autoElem.textContent = at
+        ? `সর্বশেষ অটো-ব্যাকআপ: ${this.formatBackupDateBn(at)} (Downloads/quran-vocab-auto-backup.json)`
+        : 'অটো-ব্যাকআপ চালু আছে: অগ্রগতি বদলালেই Downloads ফোল্ডারে নিজে নিজে সেভ হবে';
     }
   }
 

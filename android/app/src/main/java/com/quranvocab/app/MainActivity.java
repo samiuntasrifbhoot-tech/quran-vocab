@@ -301,11 +301,23 @@ public class MainActivity extends AppCompatActivity {
     private String saveBytesToDownloadsInternal(String safeName, byte[] bytes, boolean allowPublicDownloads) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver resolver = getContentResolver();
+                // Overwrite semantics: MediaStore.insert() would otherwise
+                // create "name (1).json", "name (2).json"… copies. Delete any
+                // existing Downloads entry with the same display name first,
+                // so a fixed-name file (e.g. the auto-backup) is truly
+                // replaced by the newest copy.
+                try {
+                    resolver.delete(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                        MediaStore.Downloads.DISPLAY_NAME + " = ?",
+                        new String[]{ safeName }
+                    );
+                } catch (Exception ignored) {}
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
                 values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
                 values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                ContentResolver resolver = getContentResolver();
                 Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri != null) {
                     try (OutputStream out = resolver.openOutputStream(uri)) {
@@ -322,7 +334,9 @@ public class MainActivity extends AppCompatActivity {
                         : getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
                 if (dir != null && (dir.exists() || dir.mkdirs())) {
                     File outFile = new File(dir, safeName);
-                    if (outFile.exists()) {
+                    // The fixed-name auto-backup must overwrite itself; dated
+                    // manual backups keep the old rename-to-unique behaviour.
+                    if (outFile.exists() && !"quran-vocab-auto-backup.json".equals(safeName)) {
                         String stem = safeName.substring(0, safeName.length() - 5);
                         safeName = stem + "-" + System.currentTimeMillis() + ".json";
                         outFile = new File(dir, safeName);

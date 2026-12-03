@@ -161,6 +161,20 @@
           <!-- Today's Daily Mission Dynamic Card -->
           <div id="home-daily-mission-slot" style="margin-bottom: 12px;"></div>
 
+          <!-- Placement Test Card: detect already-known words -->
+          <div class="screenshot-card" style="margin-bottom: 12px; padding:16px; border:1px solid rgba(212,175,55,0.35); background:linear-gradient(135deg, rgba(9,49,38,0.05), rgba(212,175,55,0.08));">
+            <div style="display:flex; align-items:flex-start; gap:12px;">
+              <div style="font-size:26px; line-height:1;">🎯</div>
+              <div style="flex:1;">
+                <div style="font-size:15px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">আগে থেকে জানা শব্দ যাচাই করুন</div>
+                <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.55; margin-bottom:12px;">
+                  ছোট্ট একটি টেস্ট দিন — যেসব শব্দ আপনি আগে থেকেই জানেন, সেগুলো নিজে থেকেই "জানা" হিসেবে চিহ্নিত হয়ে যাবে। হাতে একটা একটা টিক দিতে হবে না।
+                </div>
+                <button class="btn-primary" style="font-size:13px; padding:10px 16px;" onclick="app.startPlacementTest()">🎯 যাচাই টেস্ট শুরু করুন</button>
+              </div>
+            </div>
+          </div>
+
           <!-- 20 Levels Grid Foldable View -->
           <div class="screenshot-card levels-foldable-card">
             <div class="levels-header-bar" onclick="app.toggleLevelsFold()">
@@ -493,6 +507,26 @@
       </div>
     </div>
 
+    <!-- ================= PLACEMENT TEST SCREEN (আগে থেকে জানা শব্দ যাচাই) ================= -->
+    <div id="placement-screen" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="app.confirmExitPlacement(false)" title="টেস্ট থেকে প্রস্থান">
+          <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <div class="top-bar-title" id="placement-step-title" style="flex:1;">জানা শব্দ যাচাই টেস্ট</div>
+        <span class="mission-badge" id="placement-step-counter">লেভেল ১ / ২০</span>
+      </div>
+
+      <!-- Placement Progress Bar -->
+      <div class="progress-bar-wrap" style="height:5px; border-radius:0; margin-bottom:0;">
+        <div class="progress-bar-fill" id="placement-progress-bar" style="width: 0%;"></div>
+      </div>
+
+      <div class="scroll-content" id="placement-body-container" style="padding: 18px 16px 30px 16px;">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
     <!-- ================= 6. GUIDED DAILY SESSION OVERLAY SCREEN ================= -->
     <div id="session-screen" class="screen">
       <div class="top-bar">
@@ -807,10 +841,17 @@
         <div style="background:var(--surface); border-radius:var(--radius-md); padding:10px; margin-bottom:10px; border:1px solid var(--border-light);">
           <div style="font-size:11px; color:var(--text-muted); margin-bottom:3px;">সংরক্ষিত অগ্রগতি স্থিতি:</div>
           <div style="font-size:13px; font-weight:700; color:var(--text-primary);" id="storage-records-count">লোড হচ্ছে...</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;" id="auto-backup-status"></div>
         </div>
         <button class="pill-btn" style="width:100%; border:1px solid var(--border); font-size:12px; background:var(--surface);" onclick="app.restoreFromAnyBackupUI()">
           🔄 ডিভাইস ইন্টারনাল ব্যাকআপ থেকে পুনরুদ্ধার করুন
         </button>
+      </div>
+
+      <div class="card-section">
+        <div class="section-title">আগে থেকে জানা শব্দ যাচাই</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">ছোট্ট টেস্ট দিয়ে যেসব শব্দ আপনি আগে থেকেই জানেন, সেগুলো একসাথে "জানা" হিসেবে চিহ্নিত করুন — হাতে একটা একটা টিক দিতে হবে না।</p>
+        <button class="pill-btn" style="width:100%; border:1px solid var(--border); font-size:13px; padding:11px;" onclick="app.closeModal('settings-modal'); app.startPlacementTest()">🎯 যাচাই টেস্ট দিন</button>
       </div>
 
       <div class="card-section">
