@@ -65,6 +65,101 @@ export function scorePlacementLevel(correctCount, totalCount) {
   return 'partial';
 }
 
+// ---- FSRS-5 scheduler (v1.3.0) ----
+// The interval math in rateWord() is FSRS-5 (Free Spaced Repetition
+// Scheduler, open-spaced-repetition) with the standard default weights.
+// Each record now carries `stability` (days the memory is expected to last)
+// and `difficulty` (1..10). The legacy `interval` field is DERIVED from
+// stability: interval = days until retrievability R falls to the requested
+// retention (0.9), i.e. interval = (S / FACTOR) * (R_req^(1/DECAY) - 1) with
+// DECAY = -0.5 and FACTOR = 0.9^(1/DECAY) - 1 = 19/81 — so at R_req = 0.9 the
+// interval equals the stability. Every existing reader of interval / due_at /
+// state therefore keeps working unchanged. `ease` is still maintained as a
+// legacy mirror for display/back-compat; FSRS difficulty is authoritative.
+export const FSRS_WEIGHTS = [
+  0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575,
+  0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621
+];
+export const FSRS_REQUEST_RETENTION = 0.9;
+export const FSRS_MAX_INTERVAL = 365;
+const FSRS_DECAY = -0.5;
+const FSRS_FACTOR = Math.pow(0.9, 1 / FSRS_DECAY) - 1; // 19/81 ≈ 0.23457
+
+const clampNum = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/** Probability of recall after `elapsedDays` for a memory of given stability. */
+export function fsrsRetrievability(elapsedDays, stability) {
+  if (!(stability > 0)) return 0;
+  return Math.pow(1 + FSRS_FACTOR * (Math.max(0, elapsedDays) / stability), FSRS_DECAY);
+}
+
+/** Days until retrievability falls to the requested retention (= stability at 0.9). */
+export function fsrsIntervalDays(stability) {
+  const days = (stability / FSRS_FACTOR) * (Math.pow(FSRS_REQUEST_RETENTION, 1 / FSRS_DECAY) - 1);
+  return clampNum(days, 0, FSRS_MAX_INTERVAL);
+}
+
+/** FSRS-5 initial stability for a first review graded 1..4 (Again..Easy). */
+export function fsrsInitialStability(grade) {
+  return FSRS_WEIGHTS[clampNum(grade, 1, 4) - 1];
+}
+
+/** FSRS-5 initial difficulty for a first review graded 1..4. */
+export function fsrsInitialDifficulty(grade) {
+  const w = FSRS_WEIGHTS;
+  const g = clampNum(grade, 1, 4);
+  return clampNum(w[4] - Math.exp(w[5] * (g - 1)) + 1, 1, 10);
+}
+
+function fsrsNextDifficulty(difficulty, grade) {
+  const w = FSRS_WEIGHTS;
+  const deltaD = -w[6] * (grade - 3);
+  const dPrime = difficulty + (deltaD * (10 - difficulty)) / 9;
+  // Mean reversion toward the initial difficulty of an Easy (grade 4) card.
+  const d0 = fsrsInitialDifficulty(4);
+  return clampNum(w[7] * d0 + (1 - w[7]) * dPrime, 1, 10);
+}
+
+function fsrsNextStabilitySuccess(stability, difficulty, retrievability, grade) {
+  const w = FSRS_WEIGHTS;
+  const hardPenalty = grade === 2 ? w[15] : 1;
+  const easyBonus = grade === 4 ? w[16] : 1;
+  const grow = Math.exp(w[8]) * (11 - difficulty) * Math.pow(stability, -w[9])
+    * (Math.exp(w[10] * (1 - retrievability)) - 1) * hardPenalty * easyBonus;
+  return stability * (grow + 1);
+}
+
+function fsrsNextStabilityLapse(stability, difficulty, retrievability) {
+  const w = FSRS_WEIGHTS;
+  const formula = w[11] * Math.pow(difficulty, -w[12])
+    * (Math.pow(stability + 1, w[13]) - 1) * Math.exp(w[14] * (1 - retrievability));
+  const cap = stability / Math.exp(w[17] * w[18]);
+  return Math.min(formula, cap);
+}
+
+function fsrsShortTermStability(stability, grade) {
+  const w = FSRS_WEIGHTS;
+  return stability * Math.exp(w[17] * (grade - 3 + w[18]));
+}
+
+/**
+ * Lazy migration for pre-FSRS records (no stability yet): at retention 0.9
+ * the FSRS interval equals stability, so the legacy interval is the best
+ * available stability estimate; difficulty is mapped from the legacy ease
+ * (1.3..3.2 -> 10..1). Mutates and returns the record.
+ */
+export function fsrsEnsureState(record) {
+  if (!record) return record;
+  if (!(record.stability > 0)) {
+    record.stability = Math.max(0.1, record.interval || 0.1);
+  }
+  if (!(record.difficulty >= 1 && record.difficulty <= 10)) {
+    const ease = record.ease || 2.5;
+    record.difficulty = clampNum(11 - ((ease - 1.3) / (3.2 - 1.3)) * 10, 1, 10);
+  }
+  return record;
+}
+
 export class SRSEngine {
   constructor() {
     this.records = {}; // word_id -> record
@@ -502,10 +597,13 @@ export class SRSEngine {
         word_id: wordId,
         state: MasteryState.NEW,
         reps: 0,
-        interval: 0, // in days
-        ease: 2.5,
+        interval: 0, // in days (FSRS: derived from stability)
+        ease: 2.5, // legacy mirror; FSRS difficulty below is authoritative
+        stability: 0, // FSRS memory stability in days (0 = not yet scheduled)
+        difficulty: 0, // FSRS difficulty 1..10 (0 = not yet scheduled)
         due_at: 0,
         last_reviewed_at: 0,
+        last_review_at: 0, // FSRS review timestamp (ms), mirrors last_reviewed_at
         correct_count: 0,
         wrong_count: 0,
         consecutive_correct: 0,
@@ -525,55 +623,74 @@ export class SRSEngine {
   rateWord(wordId, rating) {
     const r = this.getRecord(wordId);
     const now = Date.now();
+    // App ratings 0..3 (Again/Hard/Good/Easy) map to FSRS grades 1..4.
+    const grade = clampNum((parseInt(rating, 10) || 0) + 1, 1, 4);
+
+    // --- Answer bookkeeping (semantics unchanged from the pre-FSRS engine) ---
+    if (rating === 0) {
+      // Again: failure — breaks the correct streak.
+      r.wrong_count += 1;
+      r.consecutive_correct = 0;
+    } else if (rating === 1) {
+      // Hard: barely remembered — NOT a wrong answer (the learner did recall
+      // it), so wrong_count must not increase; consecutive_correct is left
+      // unchanged: Hard neither breaks nor extends a correct streak.
+    } else {
+      // Good / Easy: successful recall.
+      r.correct_count += 1;
+      r.consecutive_correct += 1;
+    }
+
+    // --- FSRS-5 scheduling ---
+    const isFirstReview = !(r.stability > 0) && !(r.interval > 0) && (r.reps || 0) === 0;
+    let newStability;
+    let newDifficulty;
+    if (isFirstReview) {
+      newStability = fsrsInitialStability(grade);
+      newDifficulty = fsrsInitialDifficulty(grade);
+    } else {
+      fsrsEnsureState(r); // lazy migration for pre-FSRS records
+      const prevStability = r.stability;
+      // A migrated record may have last_reviewed_at = 0; assume it was last
+      // reviewed on schedule (one interval ago) instead of "epoch ago".
+      const elapsedDays = r.last_reviewed_at > 0
+        ? Math.max(0, (now - r.last_reviewed_at) / (24 * 60 * 60 * 1000))
+        : (r.interval || 0);
+      const retrievability = fsrsRetrievability(elapsedDays, prevStability);
+      newDifficulty = fsrsNextDifficulty(r.difficulty, grade);
+      if (grade === 1) {
+        newStability = fsrsNextStabilityLapse(prevStability, newDifficulty, retrievability);
+      } else if (elapsedDays < 1) {
+        // Same-day review: FSRS short-term stability rule.
+        newStability = fsrsShortTermStability(prevStability, grade);
+      } else {
+        newStability = fsrsNextStabilitySuccess(prevStability, newDifficulty, retrievability, grade);
+      }
+    }
+    r.stability = clampNum(newStability, 0.1, FSRS_MAX_INTERVAL * 10);
+    r.difficulty = clampNum(newDifficulty, 1, 10);
+    r.interval = clampNum(Math.round(fsrsIntervalDays(r.stability)), 1, FSRS_MAX_INTERVAL);
+
+    // Legacy ease mirror (display/back-compat only).
+    if (rating === 0) r.ease = Math.max(1.3, r.ease - 0.2);
+    else if (rating === 1) r.ease = Math.max(1.3, r.ease - 0.15);
+    else if (rating === 3) r.ease = Math.min(3.2, r.ease + 0.15);
+
     r.last_reviewed_at = now;
+    r.last_review_at = now;
     r.reps += 1;
     r.ratings_history.push(rating);
 
-    if (rating === 0) {
-      // Again: failure
-      r.wrong_count += 1;
-      r.consecutive_correct = 0;
-      r.interval = 1;
-      r.ease = Math.max(1.3, r.ease - 0.2);
-      r.state = MasteryState.LEARNING;
-      r.due_at = now + 12 * 60 * 60 * 1000; // review in 12 hours
-    } else if (rating === 1) {
-      // Hard: barely remembered — this is NOT a wrong answer (the learner did
-      // recall it), so wrong_count must not increase and accuracy stays fair.
-      // consecutive_correct is left unchanged: Hard neither breaks nor
-      // extends a correct streak; only the interval grows cautiously.
-      r.interval = Math.max(1, Math.round((r.interval || 1) * 1.2));
-      r.ease = Math.max(1.3, r.ease - 0.15);
-      r.state = r.interval >= 7 ? MasteryState.FAMILIAR : MasteryState.LEARNING;
-      r.due_at = now + r.interval * 24 * 60 * 60 * 1000;
-    } else if (rating === 2) {
-      // Good: normal recall
-      r.correct_count += 1;
-      r.consecutive_correct += 1;
-      if (r.consecutive_correct === 1) {
-        r.interval = 1;
-      } else if (r.consecutive_correct === 2) {
-        r.interval = 3;
-      } else {
-        r.interval = Math.max(4, Math.round((r.interval || 1) * r.ease));
-      }
-      r.due_at = now + r.interval * 24 * 60 * 60 * 1000;
-    } else if (rating === 3) {
-      // Easy: instant recall
-      r.correct_count += 1;
-      r.consecutive_correct += 1;
-      r.ease = Math.min(3.2, r.ease + 0.15);
-      if (r.consecutive_correct === 1) {
-        r.interval = 3;
-      } else if (r.consecutive_correct === 2) {
-        r.interval = 6;
-      } else {
-        r.interval = Math.max(6, Math.round((r.interval || 1) * r.ease * 1.3));
-      }
+    if (grade === 1) {
+      // Preserve the app's long-standing Again behaviour: the word resurfaces
+      // in 12 hours for an in-session retry. The `interval` field still holds
+      // the FSRS post-lapse interval (used by state thresholds/statistics).
+      r.due_at = now + 12 * 60 * 60 * 1000;
+    } else {
       r.due_at = now + r.interval * 24 * 60 * 60 * 1000;
     }
 
-    // Determine state
+    // Determine state (thresholds unchanged from the pre-FSRS engine)
     if (r.interval >= 60 && r.consecutive_correct >= 5) {
       r.state = MasteryState.MASTERED;
     } else if (r.interval >= 14 && r.consecutive_correct >= 3) {
@@ -787,6 +904,7 @@ export class SRSEngine {
     // Without this, the storage merge (which compares last_reviewed_at) sees
     // a tie after an untick and could restore the old MASTERED copy.
     r.last_reviewed_at = now;
+    r.last_review_at = now;
 
     if (targetState) {
       r.state = targetState;
@@ -796,14 +914,19 @@ export class SRSEngine {
         r.state = MasteryState.NEW;
         r.consecutive_correct = 0;
         r.interval = 0;
+        r.stability = 0; // FSRS: unscheduled again
+        r.difficulty = 0;
         r.due_at = 0;
       } else {
         // Mark as MASTERED directly from library tracker
         r.state = MasteryState.MASTERED;
         r.interval = 60;
+        r.stability = 60; // FSRS: known-word stability matches the 60d interval
+        r.difficulty = 5;
         r.consecutive_correct = Math.max(3, (r.consecutive_correct || 0) + 1);
         r.correct_count = (r.correct_count || 0) + 1;
         r.last_reviewed_at = now;
+        r.last_review_at = now;
         r.due_at = now + 60 * 24 * 60 * 60 * 1000;
       }
     }
@@ -836,9 +959,12 @@ export class SRSEngine {
     const now = Date.now();
     r.state = MasteryState.MASTERED;
     r.interval = 60;
+    r.stability = 60; // FSRS: known-word stability matches the 60d interval
+    r.difficulty = 5;
     r.consecutive_correct = Math.max(3, (r.consecutive_correct || 0) + 1);
     r.correct_count = (r.correct_count || 0) + 1;
     r.last_reviewed_at = now;
+    r.last_review_at = now;
     r.due_at = now + 60 * 24 * 60 * 60 * 1000;
     return true;
   }

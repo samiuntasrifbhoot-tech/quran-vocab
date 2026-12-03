@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'quran-v18';
+const CACHE_VERSION = 'quran-v19';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -43,7 +43,8 @@ const DATA_ASSETS = [
   './data/curriculum.json',
   './data/grammar.json',
   './data/vocabulary-validation.json',
-  './data/quran-words.json'
+  './data/quran-words.json',
+  './data/word-frequency.json'
 ];
 
 self.addEventListener('install', e => {

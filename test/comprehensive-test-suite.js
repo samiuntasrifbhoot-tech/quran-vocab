@@ -341,7 +341,7 @@ global.localStorage = {
   clear() { this._data = {}; }
 };
 
-const { SRSEngine, MasteryState } = await import('../js/srs.js');
+const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability } = await import('../js/srs.js');
 
 runTest('Scenario 1: Completing a normal review must NOT advance curriculum day', () => {
   const srs = new SRSEngine();
@@ -441,7 +441,7 @@ runTest('Scenario 10: Previous days show real completion history, not inferred c
 // ----------------------------------------------------
 console.log('\n📁 12. SRS Rating Engine & Post-Failure Recovery:');
 
-runTest('Again (0) resets consecutive_correct to 0, interval to 1, and regresses to LEARNING', () => {
+runTest('Again (0) resets consecutive_correct, lapses FSRS stability, and regresses to LEARNING', () => {
   const srs = new SRSEngine();
   const rec = srs.getRecord('TEST_AGAIN');
   rec.state = MasteryState.MASTERED;
@@ -450,9 +450,15 @@ runTest('Again (0) resets consecutive_correct to 0, interval to 1, and regresses
 
   srs.rateWord('TEST_AGAIN', 0);
   assert.strictEqual(rec.consecutive_correct, 0, 'consecutive_correct must be 0');
-  assert.strictEqual(rec.interval, 1, 'interval must be 1');
+  // FSRS: the legacy 60d record migrates to stability 60; a lapse collapses
+  // it to a short post-lapse interval (single digits), never back to 60.
+  assert.ok(rec.stability > 0 && rec.stability < 60, `stability must shrink after lapse, got ${rec.stability}`);
+  assert.ok(rec.interval >= 2 && rec.interval <= 10, `post-lapse interval must be short, got ${rec.interval}`);
   assert.strictEqual(rec.state, MasteryState.LEARNING, 'state must regress to LEARNING');
   assert.strictEqual(rec.wrong_count, 1);
+  // Again keeps the app's 12-hour resurfacing behaviour for due_at.
+  const dueInHours = (rec.due_at - Date.now()) / (60 * 60 * 1000);
+  assert.ok(dueInHours > 11 && dueInHours <= 12.01, `Again must be due in ~12h, got ${dueInHours}`);
 });
 
 runTest('One correct answer after repeated failures does NOT jump to a long review interval', () => {
@@ -467,37 +473,42 @@ runTest('One correct answer after repeated failures does NOT jump to a long revi
   srs.rateWord('TEST_RECOVERY', 0);
 
   assert.strictEqual(rec.consecutive_correct, 0);
-  assert.strictEqual(rec.interval, 1);
+  assert.ok(rec.interval <= 10, `interval after failures must stay short, got ${rec.interval}`);
 
   // Now learner answers correctly once (Good - rating 2)
   srs.rateWord('TEST_RECOVERY', 2);
   assert.strictEqual(rec.consecutive_correct, 1, 'consecutive_correct must now be 1');
-  assert.strictEqual(rec.interval, 1, 'Interval after 1st recovery must be 1 day (NOT jumped to 60)');
+  assert.ok(rec.interval >= 1 && rec.interval <= 5, `Interval after 1st recovery must stay short (NOT jumped to 60), got ${rec.interval}`);
   assert.strictEqual(rec.state, MasteryState.LEARNING, 'State must remain LEARNING');
 });
 
-runTest('Hard (1), Good (2), and Easy (3) calculate intervals correctly', () => {
+runTest('Hard (1), Good (2), and Easy (3) calculate FSRS intervals correctly', () => {
   const srs = new SRSEngine();
 
-  // Fresh word rated Good (2)
+  // Fresh word rated Good (2): FSRS initial stability = w[2] = 3.173 -> 3 days
   const wGood = srs.rateWord('W_GOOD', 2);
-  assert.strictEqual(wGood.interval, 1);
+  assert.strictEqual(wGood.stability, FSRS_WEIGHTS[2]);
+  assert.strictEqual(wGood.interval, 3);
+  const goodStability1 = wGood.stability; // snapshot: rateWord returns the live record
 
-  // 2nd Good
+  // 2nd Good on the same day: FSRS short-term rule grows stability ~x1.41
   const wGood2 = srs.rateWord('W_GOOD', 2);
-  assert.strictEqual(wGood2.interval, 3);
+  assert.ok(wGood2.stability > goodStability1, 'stability must grow on repeat Good');
+  assert.strictEqual(wGood2.interval, 4);
 
-  // Fresh word rated Easy (3)
+  // Fresh word rated Easy (3): initial stability = w[3] = 15.69105 -> 16 days
   const wEasy = srs.rateWord('W_EASY', 3);
-  assert.strictEqual(wEasy.interval, 3);
+  assert.strictEqual(wEasy.stability, FSRS_WEIGHTS[3]);
+  assert.strictEqual(wEasy.interval, 16);
 
-  // 2nd Easy
+  // 2nd Easy on the same day: short-term rule with the Easy bonus growth
   const wEasy2 = srs.rateWord('W_EASY', 3);
-  assert.strictEqual(wEasy2.interval, 6);
+  assert.ok(wEasy2.interval > 30, `2nd same-day Easy must exceed 30 days, got ${wEasy2.interval}`);
 
-  // Hard (1) reduces ease and advances interval cautiously
+  // Hard (1) reduces the legacy ease mirror and advances interval cautiously
   const wHard = srs.rateWord('W_HARD', 1);
   assert.ok(wHard.ease < 2.5, 'Hard must reduce ease factor');
+  assert.strictEqual(wHard.interval, 1);
 });
 
 runTest('Duplicate review prevention: rating word immediately pushes due_at into future', () => {
@@ -513,6 +524,84 @@ runTest('Duplicate review prevention: rating word immediately pushes due_at into
   // Due date is now 1 day in the future
   assert.strictEqual(srs.isDue(wordId), false, 'Word must NOT be due immediately after review');
   assert.strictEqual(srs.getDueWords(dummyVocab).length, 0, 'Word must not appear in due reviews');
+});
+
+// ----------------------------------------------------
+// TEST GROUP 12B: FSRS-5 Scheduler (v1.3.0)
+// ----------------------------------------------------
+console.log('\n📁 12B. FSRS-5 Scheduler Verification:');
+
+runTest('FSRS: first-review stability equals w[grade-1] and difficulty is in range', () => {
+  for (let grade = 1; grade <= 4; grade++) {
+    assert.strictEqual(fsrsInitialStability(grade), FSRS_WEIGHTS[grade - 1], `initial stability for grade ${grade}`);
+    const d = fsrsInitialDifficulty(grade);
+    assert.ok(d >= 1 && d <= 10, `initial difficulty for grade ${grade} must be within 1..10, got ${d}`);
+  }
+  // Easier first grades start with lower difficulty and higher stability.
+  assert.ok(fsrsInitialDifficulty(4) < fsrsInitialDifficulty(1));
+  assert.ok(fsrsInitialStability(4) > fsrsInitialStability(1));
+  // At the requested retention (0.9) the derived interval equals stability.
+  assert.ok(Math.abs(fsrsIntervalDays(10) - 10) < 1e-9, 'interval at R=0.9 must equal stability');
+  assert.ok(fsrsRetrievability(0, 10) === 1, 'retrievability at elapsed 0 must be 1');
+  assert.ok(fsrsRetrievability(10, 10) < 1 && fsrsRetrievability(10, 10) > 0.85, 'retrievability must decay with time');
+});
+
+runTest('FSRS: Good review after a real gap grows stability and interval', () => {
+  const srs = new SRSEngine();
+  const rec = srs.rateWord('FSRS_GROW', 2); // fresh Good: S = 3.173, interval 3
+  const sBefore = rec.stability;
+  // Simulate the review happening 3 days later (around its due date)
+  rec.last_reviewed_at = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  rec.last_review_at = rec.last_reviewed_at;
+  srs.rateWord('FSRS_GROW', 2);
+  assert.ok(rec.stability > sBefore, `stability must grow after on-schedule Good (${sBefore} -> ${rec.stability})`);
+  assert.ok(rec.interval > 4, `interval must exceed the same-day value, got ${rec.interval}`);
+  assert.ok(rec.difficulty >= 1 && rec.difficulty <= 10, 'difficulty stays within 1..10');
+});
+
+runTest('FSRS: lapse on a known (markWordKnown) card shrinks stability sharply', () => {
+  const srs = new SRSEngine();
+  srs.markWordKnown('FSRS_KNOWN');
+  const rec = srs.records['FSRS_KNOWN'];
+  assert.strictEqual(rec.stability, 60, 'markWordKnown must stamp stability 60');
+  assert.strictEqual(rec.difficulty, 5, 'markWordKnown must stamp difficulty 5');
+  // 60 days later the learner fails it
+  rec.last_reviewed_at = Date.now() - 60 * 24 * 60 * 60 * 1000;
+  rec.last_review_at = rec.last_reviewed_at;
+  srs.rateWord('FSRS_KNOWN', 0);
+  assert.ok(rec.stability < 15, `post-lapse stability must collapse, got ${rec.stability}`);
+  assert.strictEqual(rec.state, MasteryState.LEARNING, 'lapsed known word must regress to LEARNING');
+});
+
+runTest('FSRS: pre-FSRS legacy record migrates lazily from interval/ease', () => {
+  const srs = new SRSEngine();
+  const rec = srs.getRecord('FSRS_LEGACY');
+  // Simulate a v1.2.x record: interval/ease only, no stability/difficulty
+  rec.interval = 30;
+  rec.ease = 2.0;
+  rec.stability = 0;
+  rec.difficulty = 0;
+  rec.reps = 4;
+  rec.consecutive_correct = 2;
+  rec.last_reviewed_at = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  srs.rateWord('FSRS_LEGACY', 2);
+  assert.ok(rec.stability > 0, 'migration must produce a positive stability');
+  assert.ok(rec.difficulty >= 1 && rec.difficulty <= 10, 'migration must produce difficulty within 1..10');
+  assert.ok(rec.interval >= 1 && rec.interval <= 365, 'interval must stay within FSRS bounds');
+  assert.strictEqual(rec.last_review_at, rec.last_reviewed_at, 'last_review_at must mirror last_reviewed_at');
+});
+
+runTest('FSRS: word-frequency.json exists, covers all 2000 words, totals are plausible', () => {
+  const freqPath = path.join(rootDir, 'data', 'word-frequency.json');
+  assert.ok(fs.existsSync(freqPath), 'data/word-frequency.json must exist');
+  const freq = JSON.parse(fs.readFileSync(freqPath, 'utf8'));
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  let sum = 0;
+  vocab.forEach(w => {
+    assert.ok(Number.isFinite(freq[w.id]) && freq[w.id] > 0, `frequency missing for ${w.id}`);
+    sum += freq[w.id];
+  });
+  assert.ok(sum > 50000 && sum < 120000, `total occurrences must be a plausible Quran-wide total, got ${sum}`);
 });
 
 // ----------------------------------------------------
@@ -598,11 +687,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.2.1 (versionCode 4)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.3.0 (versionCode 5)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 4'), 'versionCode must be 4');
-  assert.ok(gradle.includes('versionName "1.2.1"'), 'versionName must be 1.2.1');
+  assert.ok(gradle.includes('versionCode 5'), 'versionCode must be 5');
+  assert.ok(gradle.includes('versionName "1.3.0"'), 'versionName must be 1.3.0');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 

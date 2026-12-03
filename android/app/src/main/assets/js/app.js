@@ -48,6 +48,8 @@ class QuranApp {
     this.srs = new SRSEngine();
     this.vocab = [];
     this.quranVerses = {};
+    this.wordFrequency = null; // word id -> full-Quran occurrence count (data/word-frequency.json)
+    this._buildState = null; // letter-tile "build the word" practice state
     this.curriculum = null;
     this.grammar = null;
     this.vocabMap = new Map(); // id -> item
@@ -421,6 +423,18 @@ class QuranApp {
         }
       }).catch(err => {
         console.warn('[QuranWords] Background load non-fatal:', err);
+      });
+
+      // Load the static word-frequency map (word id -> occurrence count) for
+      // the home "কুরআনের কত % বুঝি" coverage meter. Non-fatal if missing:
+      // the meter simply stays hidden.
+      this.fetchJsonData(['data/word-frequency.json'], 'data_cache_word-frequency.json', (d) => typeof d === 'object' && d !== null && !Array.isArray(d)).then(data => {
+        if (data) {
+          this.wordFrequency = data;
+          this.renderCoverageMeter();
+        }
+      }).catch(err => {
+        console.warn('[WordFrequency] Background load non-fatal:', err);
       });
 
       this.renderHome();
@@ -1000,7 +1014,65 @@ class QuranApp {
     }
 
     this.renderLevelsGridChips();
+    this.renderCoverageMeter();
     this.updateStorageStatusUI();
+  }
+
+  /**
+   * "কুরআনের কত % শব্দ তুমি বুঝো" meter: weights every vocabulary word by how
+   * often it actually occurs in the Quran (data/word-frequency.json), so the
+   * percentage reflects real reading coverage, not just word counts. A word
+   * counts as known once it reaches FAMILIAR or beyond (STRONG / MASTERED).
+   * The card hides itself gracefully when the frequency data is unavailable.
+   */
+  renderCoverageMeter() {
+    const slot = document.getElementById('home-coverage-slot');
+    if (!slot) return;
+    if (!this.wordFrequency || !Array.isArray(this.vocab) || this.vocab.length === 0) {
+      slot.innerHTML = '';
+      return;
+    }
+
+    let totalOccurrences = 0;
+    let knownOccurrences = 0;
+    let knownWords = 0;
+    this.vocab.forEach(w => {
+      const count = this.wordFrequency[w.id] || 0;
+      totalOccurrences += count;
+      const r = this.srs.records[w.id];
+      if (r && (r.state === MasteryState.FAMILIAR || r.state === MasteryState.STRONG || r.state === MasteryState.MASTERED)) {
+        knownOccurrences += count;
+        knownWords += 1;
+      }
+    });
+
+    if (totalOccurrences <= 0) {
+      slot.innerHTML = '';
+      return;
+    }
+
+    const pct = (knownOccurrences / totalOccurrences) * 100;
+    const pctText = pct.toFixed(1);
+
+    slot.innerHTML = `
+      <div class="screenshot-card" style="padding:16px; border:1px solid rgba(15,118,110,0.30); background:linear-gradient(135deg, rgba(240,253,250,0.85) 0%, rgba(204,251,241,0.45) 100%);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:6px;">
+          <div>
+            <div style="font-size:15px; font-weight:800; color:var(--text-primary);">📖 কুরআনের কত % শব্দ তুমি বুঝো</div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+              ${knownWords}টি জানা শব্দ • কুরআনে মোট ${totalOccurrences.toLocaleString('en-US')} বার আসা শব্দের মধ্যে ${knownOccurrences.toLocaleString('en-US')} বার তুমি চেনো
+            </div>
+          </div>
+          <div style="font-size:26px; font-weight:900; color:#0f766e; white-space:nowrap;">${pctText}%</div>
+        </div>
+        <div class="progress-bar-wrap" style="height:10px; border-radius:999px;">
+          <div class="progress-bar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;"></div>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px;">
+          ঘন ঘন আসা শব্দ আগে শিখলে এই হার দ্রুত বাড়ে — প্রতিটি শব্দ তার প্রকৃত ব্যবহারের হার অনুযায়ী হিসাব করা হয়েছে।
+        </div>
+      </div>
+    `;
   }
 
   toggleLevelsFold() {
@@ -1481,6 +1553,16 @@ class QuranApp {
             </div>
             <span style="color:var(--text-muted); font-size:16px;">▸</span>
           </div>
+
+          <!-- Option 6: Build the Word (Production Practice) -->
+          <div class="practice-choice-card" onclick="app.startSpecificPractice('build')">
+            <div class="practice-choice-icon" style="background:#eef2ff; color:#4f46e5;">🧩</div>
+            <div class="practice-choice-info">
+              <div class="practice-choice-title">নিজে বানিয়ে লেখা (Build the Word)</div>
+              <div class="practice-choice-desc">বাংলা অর্থ দেখে এলোমেলো অক্ষর টাইল সাজিয়ে সঠিক আরবি শব্দটি নিজে বানান।</div>
+            </div>
+            <span style="color:var(--text-muted); font-size:16px;">▸</span>
+          </div>
         </div>
       </div>
     `;
@@ -1730,6 +1812,9 @@ class QuranApp {
     } else if (item.type === 'quran_context') {
       if (stepTitle) stepTitle.textContent = 'কুরআন প্রেক্ষাপট অনুশীলন';
       this.renderSessionQuranContextCard(item);
+    } else if (item.type === 'build_word') {
+      if (stepTitle) stepTitle.textContent = 'নিজে বানিয়ে লেখা (Build the Word)';
+      this.renderSessionBuildCard(item.word);
     } else if (item.type === 'mini_grammar') {
       if (stepTitle) stepTitle.textContent = 'দৈনিক ব্যাকরণ ধারণা';
       this.renderSessionMiniGrammarCard(item.concept);
@@ -1754,6 +1839,9 @@ class QuranApp {
           <div class="fc-meaning-bn">${word.primary_meaning_bn}</div>
           <div class="fc-meaning-en">${word.primary_meaning_en}</div>
           ${word.root ? `<div style="font-size:12px; color:var(--gold); margin-top:6px;">মূলধাতু: ${word.root} (${word.word_type || word.pos})</div>` : ''}
+
+          ${this.renderAyahContextBlock(word)}
+          ${this.renderMemoryCueBox(word)}
 
           <div class="srs-buttons-row">
             <button class="srs-btn again" onclick="app.submitSessionRating(0)">
@@ -1912,7 +2000,7 @@ class QuranApp {
     if (!word) return '';
     const rootKey = word.root ? this.cleanArabic(word.root) : '';
     const siblings = (rootKey && this.rootMap.has(rootKey))
-      ? this.rootMap.get(rootKey).filter(s => s.id !== word.id).slice(0, 4)
+      ? this.rootMap.get(rootKey).filter(s => s.id !== word.id).slice(0, 8)
       : [];
     const commonForms = (word.morphology && Array.isArray(word.morphology.common_forms))
       ? word.morphology.common_forms.slice(0, 5)
@@ -1931,9 +2019,9 @@ class QuranApp {
         ${commonForms.length > 0 ? `<div class="memory-cue-row"><strong>কুরআনে প্রচলিত রূপ:</strong> <span style="font-family:'Amiri',serif; font-size:16px; color:var(--primary);">${commonForms.join(' ، ')}</span></div>` : ''}
         ${word.short_explanation_en ? `<div class="memory-cue-row" style="font-size:12px; opacity:0.9;"><strong>ব্যবহারিক নোট:</strong> ${this.escapeHtml(word.short_explanation_en)}</div>` : ''}
         ${siblings.length > 0 ? `
-          <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; font-weight:700;">একই মূলের পরিচিত শব্দ পরিবার:</div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; font-weight:700;">একই পরিবারের শব্দ (যেকোনোটিতে ট্যাপ করলে বিস্তারিত খুলবে):</div>
           <div class="memory-siblings-row">
-            ${siblings.map(s => `<span class="memory-sibling-chip"><span class="memory-sibling-ar">${s.lemma_ar}</span><span>${this.escapeHtml(s.primary_meaning_bn)}</span></span>`).join('')}
+            ${siblings.map(s => `<span class="memory-sibling-chip" style="cursor:pointer;" onclick="app.openWordDetail('${s.id}')" title="${this.escapeHtml(s.primary_meaning_en || '')}"><span class="memory-sibling-ar">${s.lemma_ar}</span><span>${this.escapeHtml(s.primary_meaning_bn)}</span></span>`).join('')}
           </div>
         ` : ''}
       </div>
@@ -2008,10 +2096,27 @@ class QuranApp {
     `;
   }
 
+  /**
+   * "আয়াতে ব্যবহার" context block: the word inside a real Quranic verse —
+   * Arabic text with the target word highlighted, the Bengali translation,
+   * and the সূরা/আয়াত reference label. Returns '' when the word has no
+   * usable example verse, so cards never render an empty block.
+   */
+  renderAyahContextBlock(word) {
+    const inner = this.renderWordVerseCard(word, { hideTranslationInitially: false, marginStyle: 'margin: 0;' });
+    if (!inner) return '';
+    return `
+      <div style="margin-top:14px;">
+        <div style="font-size:13px; font-weight:800; color:var(--text-primary); margin-bottom:8px; text-align:left;">📖 আয়াতে ব্যবহার</div>
+        ${inner}
+      </div>
+    `;
+  }
+
   // Step 1B: Flashcard Card (Only already learned words)
   renderSessionFlashcardCard(word) {
     const container = document.getElementById('session-body-container');
-    const verseHtml = this.renderWordVerseCard(word, { hideTranslationInitially: true, marginStyle: 'margin: 14px 0 10px 0;' });
+    const verseHtml = this.renderAyahContextBlock(word);
     const memoryHtml = this.renderMemoryCueBox(word);
 
     container.innerHTML = `
@@ -2036,7 +2141,8 @@ class QuranApp {
           <div class="fc-meaning-bn" style="font-size:24px; color:var(--primary); font-weight:700;">${word.primary_meaning_bn}</div>
           <div class="fc-meaning-en" style="font-size:14px; color:var(--text-secondary); margin-top:4px;">${word.primary_meaning_en}</div>
 
-          ${verseHtml || memoryHtml}
+          ${verseHtml}
+          ${memoryHtml}
 
           <div style="font-size:12px; color:var(--text-muted); margin: 16px 0 10px 0;">
             আপনি কি এই শব্দটির সঠিক অর্থ মনে করতে পেরেছেন?
@@ -2094,10 +2200,179 @@ class QuranApp {
     this.nextSessionStep();
   }
 
+  /**
+   * Split a word into the base letters used by the tile-building practice:
+   * the cleaned lemma (tashkeel/diacritics and spaces stripped by
+   * cleanArabic) split into code points. Tiles therefore use the same
+   * normalized letter forms the learner sees in the word lists.
+   */
+  getBuildLetters(word) {
+    if (!word || !word.lemma_ar) return [];
+    const cleaned = this.cleanArabic(word.lemma_ar);
+    return [...cleaned].filter(ch => ch.trim().length > 0);
+  }
+
+  // Step: Build the Word (production practice with letter tiles)
+  renderSessionBuildCard(word) {
+    const container = document.getElementById('session-body-container');
+    if (!container || !word) return;
+    const letters = this.getBuildLetters(word);
+
+    // (Re)initialise the tile state when a new build item becomes current.
+    if (!this._buildState || this._buildState.wordId !== word.id || this._buildState.stepIndex !== this.sessionStepIndex) {
+      const tiles = letters.map((ch, i) => ({ ch, key: i }));
+      let shuffled = this.shuffleArray([...tiles]);
+      if (letters.length > 1 && shuffled.map(t => t.ch).join('') === letters.join('')) {
+        shuffled = this.shuffleArray([...tiles]);
+      }
+      this._buildState = {
+        wordId: word.id,
+        stepIndex: this.sessionStepIndex,
+        tiles: shuffled,
+        built: [], // tile keys, in build order
+        attempts: 0,
+        done: false,
+        wasCorrect: false,
+        gaveUp: false,
+        lastWrong: false
+      };
+    }
+    const st = this._buildState;
+    const usedKeys = new Set(st.built);
+    const builtTiles = st.built.map(k => st.tiles.find(t => t.key === k)).filter(Boolean);
+    const freeTiles = st.tiles.filter(t => !usedKeys.has(t.key));
+
+    const builtHtml = st.done
+      ? `<div class="build-area ${st.wasCorrect ? 'build-area-correct' : 'build-area-wrong'}" dir="rtl">${letters.map(ch => `<span class="build-letter locked">${ch}</span>`).join('')}</div>`
+      : `<div class="build-area" dir="rtl">${builtTiles.length > 0
+          ? builtTiles.map((t, pos) => `<span class="build-letter" onclick="app.buildRemoveAt(${pos})" title="সরাতে ট্যাপ করুন">${t.ch}</span>`).join('')
+          : '<span class="build-area-hint">নিচের টাইল ট্যাপ করে এখানে শব্দ বানান</span>'}</div>`;
+
+    const tilesHtml = st.done ? '' : `
+      <div class="build-tiles-row" dir="rtl">
+        ${freeTiles.map(t => `<button type="button" class="build-tile" onclick="app.buildTapTile(${t.key})">${t.ch}</button>`).join('')}
+      </div>
+    `;
+
+    let feedbackHtml = '';
+    if (st.done && st.wasCorrect) {
+      feedbackHtml = `<div class="build-feedback build-feedback-ok">✅ সঠিক হয়েছে! শব্দটি: <span style="font-family:'Amiri',serif; font-size:20px;">${word.lemma_ar}</span> — ${this.escapeHtml(word.primary_meaning_bn)}</div>`;
+    } else if (st.done && st.gaveUp) {
+      feedbackHtml = `<div class="build-feedback build-feedback-bad">সঠিক শব্দটি ছিল: <span style="font-family:'Amiri',serif; font-size:20px;">${word.lemma_ar}</span> — ${this.escapeHtml(word.primary_meaning_bn)}</div>`;
+    } else if (st.lastWrong) {
+      feedbackHtml = `<div class="build-feedback build-feedback-bad">❌ মেলেনি — অক্ষরগুলো আবার সাজিয়ে চেষ্টা করুন (চেষ্টা: ${st.attempts})</div>`;
+    }
+
+    const actionsHtml = st.done ? `
+      <button class="btn-primary" style="margin-top:14px;" onclick="app.nextSessionStep()">পরবর্তী ➜</button>
+    ` : `
+      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn-primary" style="flex:1;" onclick="app.buildCheck()">✓ যাচাই করুন</button>
+        <button class="pill-btn" style="border:1px solid var(--border); padding:10px 14px;" onclick="app.buildClear()">🗑️ মুছুন</button>
+        <button class="pill-btn" style="border:1px solid var(--border); padding:10px 14px;" onclick="app.buildGiveUp()">সঠিক শব্দটি দেখুন</button>
+      </div>
+    `;
+
+    container.innerHTML = `
+      <div class="session-step-card" style="text-align:center;">
+        <span class="session-step-label">🧩 নিজে বানিয়ে লেখা • অর্থ দেখে আরবি শব্দ বানান</span>
+
+        <div class="fc-meaning-bn" style="font-size:24px; margin-top:14px;">${word.primary_meaning_bn}</div>
+        <div class="fc-meaning-en" style="font-size:14px; color:var(--text-secondary); margin-top:2px;">${word.primary_meaning_en}</div>
+        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          <span class="word-badge">${word.pos} (${word.word_type || 'শব্দ'})</span>
+          ${this.srs.settings.transliteration && word.transliteration ? `<span class="word-badge">উচ্চারণ: ${word.transliteration}</span>` : ''}
+          <span class="word-badge">অক্ষর সংখ্যা: ${letters.length}</span>
+        </div>
+
+        ${builtHtml}
+        ${tilesHtml}
+        ${feedbackHtml}
+        ${actionsHtml}
+
+        <div style="font-size:11.5px; color:var(--text-muted); margin-top:12px;">
+          টাইল ট্যাপ করলে অক্ষর উপরে বসবে; বসানো অক্ষরে ট্যাপ করলে তা ফিরে যাবে। সেশন ছাড়তে উপরের ‹ বোতাম চাপুন।
+        </div>
+      </div>
+    `;
+  }
+
+  buildTapTile(key) {
+    const st = this._buildState;
+    if (!st || st.done) return;
+    if (!st.built.includes(key)) st.built.push(key);
+    st.lastWrong = false;
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (item && item.word) this.renderSessionBuildCard(item.word);
+  }
+
+  buildRemoveAt(pos) {
+    const st = this._buildState;
+    if (!st || st.done) return;
+    if (pos >= 0 && pos < st.built.length) st.built.splice(pos, 1);
+    st.lastWrong = false;
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (item && item.word) this.renderSessionBuildCard(item.word);
+  }
+
+  buildClear() {
+    const st = this._buildState;
+    if (!st || st.done) return;
+    st.built = [];
+    st.lastWrong = false;
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (item && item.word) this.renderSessionBuildCard(item.word);
+  }
+
+  buildCheck() {
+    const st = this._buildState;
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (!st || st.done || !item || !item.word) return;
+    const word = item.word;
+    const target = this.getBuildLetters(word).join('');
+    const builtStr = st.built.map(k => {
+      const t = st.tiles.find(tile => tile.key === k);
+      return t ? t.ch : '';
+    }).join('');
+
+    st.attempts += 1;
+    if (builtStr === target) {
+      st.done = true;
+      st.wasCorrect = true;
+      st.lastWrong = false;
+      // First-try success counts as Easy, a retry success as Good.
+      this.srs.rateWord(word.id, st.attempts === 1 ? 3 : 2);
+      this.sessionStats.quizCorrect += 1;
+      this.sessionStats.quizTotal += 1;
+      this.sessionStats.reviewCount += 1;
+      try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+    } else {
+      st.lastWrong = true;
+      try { if (navigator.vibrate) navigator.vibrate(45); } catch (e) {}
+    }
+    this.renderSessionBuildCard(word);
+  }
+
+  buildGiveUp() {
+    const st = this._buildState;
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (!st || st.done || !item || !item.word) return;
+    const word = item.word;
+    st.done = true;
+    st.gaveUp = true;
+    st.wasCorrect = false;
+    st.lastWrong = false;
+    this.srs.rateWord(word.id, 0);
+    this.sessionStats.quizTotal += 1;
+    this.sessionStats.reviewCount += 1;
+    try { if (navigator.vibrate) navigator.vibrate(45); } catch (e) {}
+    this.renderSessionBuildCard(word);
+  }
+
   // Step 2: New Word (See & Understand)
   renderSessionNewWordCard(word) {
     const container = document.getElementById('session-body-container');
-    const verseHtml = this.renderWordVerseCard(word, { hideTranslationInitially: true, marginStyle: 'margin: 14px 0 8px 0;' });
+    const verseHtml = this.renderAyahContextBlock(word);
     const memoryHtml = this.renderMemoryCueBox(word);
 
     container.innerHTML = `
@@ -4512,13 +4787,17 @@ class QuranApp {
     if (audioLabel) audioLabel.textContent = '🔊 উচ্চারণ শুনুন (Listen)';
 
     // Section 3: Root Information
+    // NOTE: rootMap is keyed by the CLEANED root (see init indexing), so all
+    // lookups here must use the cleaned key — the raw root string often has
+    // diacritics/spacing that would silently miss the map.
+    const rootKey = word.root ? this.cleanArabic(word.root) : '';
     const rootSec = document.getElementById('m-root-section');
     const rootDisplay = document.getElementById('m-root-display');
     const rootCountText = document.getElementById('m-root-count-text');
     if (word.root) {
       if (rootSec) rootSec.style.display = 'block';
       if (rootDisplay) rootDisplay.textContent = word.root.split(/\s+/).join(' - ');
-      const siblingsCount = this.rootMap.has(word.root) ? this.rootMap.get(word.root).length : 1;
+      const siblingsCount = (rootKey && this.rootMap.has(rootKey)) ? this.rootMap.get(rootKey).length : 1;
       if (rootCountText) rootCountText.textContent = `এই মূলের ${siblingsCount}টি শব্দ রয়েছে`;
     } else {
       if (rootSec) rootSec.style.display = 'none';
@@ -4528,8 +4807,8 @@ class QuranApp {
     const familySec = document.getElementById('m-family-section');
     const familyChips = document.getElementById('m-family-chips');
     if (familySec && familyChips) {
-      if (word.root && this.rootMap.has(word.root)) {
-        const siblings = this.rootMap.get(word.root).filter(w => w.id !== word.id);
+      if (word.root && rootKey && this.rootMap.has(rootKey)) {
+        const siblings = this.rootMap.get(rootKey).filter(w => w.id !== word.id);
         if (siblings.length > 0) {
           familySec.style.display = 'block';
           familyChips.innerHTML = siblings.slice(0, 8).map(s => `
@@ -4828,6 +5107,22 @@ class QuranApp {
       });
 
       this.sessionQueue = this.shuffleArray(this.sessionQueue);
+    } else if (mode === 'build') {
+      // Production practice: build the Arabic word from shuffled letter
+      // tiles. Prefer words the learner has already seen (the pool above is
+      // due -> weak -> learned); top up from the full vocabulary if needed.
+      const buildable = (w) => {
+        const len = this.getBuildLetters(w).length;
+        return len >= 2 && len <= 10;
+      };
+      let selected = this.shuffleArray(pool.filter(buildable)).slice(0, 8);
+      if (selected.length < 8) {
+        const extra = this.shuffleArray(this.vocab.filter(w => buildable(w) && !selected.some(s => s.id === w.id)));
+        selected = selected.concat(extra.slice(0, 8 - selected.length));
+      }
+      selected.forEach(w => {
+        this.sessionQueue.push({ type: 'build_word', word: w });
+      });
     } else if (mode === 'quran_context') {
       const wordsWithAyah = this.shuffleArray(this.vocab.filter(w => w.example_references && w.example_references.length > 0)).slice(0, 6);
       wordsWithAyah.forEach(w => {

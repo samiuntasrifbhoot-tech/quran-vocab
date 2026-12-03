@@ -3276,3 +3276,110 @@ body.dark-mode .memory-sibling-ar {
 
 
 
+
+/* ---- Build the Word (letter-tile production practice) ---- */
+.build-area {
+  min-height: 74px;
+  margin: 18px 0 6px 0;
+  padding: 12px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--surface-alt);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.build-area-correct {
+  border-style: solid;
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.build-area-wrong {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.build-area-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.build-letter {
+  font-family: 'Amiri', serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px 13px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.build-letter.locked {
+  cursor: default;
+}
+
+.build-tiles-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.build-tile {
+  font-family: 'Amiri', serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
+  border: 1.5px solid var(--border);
+  border-bottom-width: 3.5px;
+  border-radius: 12px;
+  padding: 5px 15px;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.build-tile:active {
+  transform: scale(0.94);
+}
+
+.build-feedback {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.build-feedback-ok {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.build-feedback-bad {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+body.dark-mode .build-feedback-ok {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+}
+
+body.dark-mode .build-feedback-bad {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
