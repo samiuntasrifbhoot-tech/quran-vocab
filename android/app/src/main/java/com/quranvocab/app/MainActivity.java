@@ -1,12 +1,10 @@
 package com.quranvocab.app;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -33,7 +31,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
@@ -53,9 +50,6 @@ public class MainActivity extends AppCompatActivity {
 
     private ValueCallback<Uri[]> filePathCallback;
     private ActivityResultLauncher<Intent> fileChooserLauncher;
-    private ActivityResultLauncher<String> storagePermissionLauncher;
-    private String pendingBackupFilename;
-    private byte[] pendingBackupBytes;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -88,21 +82,6 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
-        // Register legacy external storage permission launcher (Android 7-9 / API 24-28 only)
-        storagePermissionLauncher = registerForActivityResult(
-                new ActivityResultContracts.RequestPermission(),
-                granted -> {
-                    if (pendingBackupFilename != null && pendingBackupBytes != null) {
-                        String savedName = saveBytesToDownloadsInternal(pendingBackupFilename, pendingBackupBytes, granted);
-                        pendingBackupFilename = null;
-                        pendingBackupBytes = null;
-                        if (savedName != null) {
-                            notifyWebBackupSaved(savedName);
-                        }
-                    }
-                }
-        );
-
         // Dark emerald green status bar matching Quran hero (#093928)
         Window window = getWindow();
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
@@ -127,7 +106,7 @@ public class MainActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(true);
+        settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
@@ -288,14 +267,16 @@ public class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             return saveBytesToDownloadsInternal(safeName, bytes, true);
         }
-        boolean hasPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-        if (hasPerm) {
-            return saveBytesToDownloadsInternal(safeName, bytes, true);
+        // Pre-Android-10 (API 24-28): the app-specific external downloads
+        // directory needs no storage permission, so save there directly
+        // instead of requesting WRITE_EXTERNAL_STORAGE, and return the
+        // saved file's path.
+        String savedName = saveBytesToDownloadsInternal(safeName, bytes, false);
+        if (savedName == null) {
+            return null;
         }
-        pendingBackupFilename = safeName;
-        pendingBackupBytes = bytes;
-        runOnUiThread(() -> storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE));
-        return "__PENDING_PERMISSION__";
+        File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        return dir != null ? new File(dir, savedName).getAbsolutePath() : savedName;
     }
 
     private String saveBytesToDownloadsInternal(String safeName, byte[] bytes, boolean allowPublicDownloads) {
