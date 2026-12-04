@@ -3,7 +3,7 @@ import { offlineStorage } from './storage.js';
 
 // App version label shown in Settings → Advanced Settings (keep in sync with
 // android/app/build.gradle versionName).
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 // Premium gate for the Advanced Settings features (app-icon changer, text
 // size, TTS voice & speed, theme). These features are FREE and fully unlocked

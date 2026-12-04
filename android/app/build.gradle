@@ -9,6 +9,11 @@ plugins {
 // below turns them into real PNG resources at build time; the generated res
 // dir is registered as an extra res srcDir, and the manifest's .IconAltN
 // activity-aliases reference the generated @mipmap/ic_launcher_altN resources.
+// Each icon is emitted twice: ic_launcher_altN.png (plain bitmap, the pre-26
+// fallback) and ic_launcher_altN_art.png (referenced as the BACKGROUND layer
+// of the adaptive-icon XML in res/mipmap-anydpi-v26/, so on API 26+ the
+// artwork fills the whole launcher tile instead of being shrunk into the
+// legacy white box).
 def launcherIconGenResDir = new File(project.buildDir, 'generated/launcherIcons/res')
 
 tasks.register('decodeLauncherIcons') {
@@ -25,6 +30,7 @@ tasks.register('decodeLauncherIcons') {
             String encoded = b64File.getText('UTF-8').replaceAll(/\s+/, '')
             byte[] pngBytes = Base64.getMimeDecoder().decode(encoded)
             new File(outDir, "ic_launcher_${baseName}.png").bytes = pngBytes
+            new File(outDir, "ic_launcher_${baseName}_art.png").bytes = pngBytes
         }
     }
 }
@@ -37,8 +43,8 @@ android {
         applicationId "com.quranvocab.app"
         minSdk 24
         targetSdk 34
-        versionCode 7
-        versionName "1.4.0"
+        versionCode 8
+        versionName "1.4.1"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
