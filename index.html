@@ -215,7 +215,7 @@
         </button>
       </div>
 
-      <div class="scroll-content" id="learn-scroll-content" style="padding: 10px 14px 90px 14px;">
+      <div class="scroll-content" id="learn-scroll-content" style="padding: 10px 14px calc(var(--bottom-nav-total-height) + 24px) 14px;">
         <!-- Top Sticky Stats & Today's Mission Banner -->
         <div class="screenshot-card learn-mission-header" id="learn-top-mission-card">
           <div class="mission-top-header">
@@ -321,7 +321,7 @@
         <button class="pill-btn review-filter-pill" data-filter="all_active" onclick="app.setReviewFilter('all_active')">সকল সক্রিয় শব্দ</button>
       </div>
 
-      <div class="scroll-content" id="review-screen-body" style="padding: 16px; text-align:center;">
+      <div class="scroll-content" id="review-screen-body" style="padding: 16px 16px calc(var(--bottom-nav-total-height) + 24px) 16px; text-align:center;">
         <!-- Review Deck Landing or Active Flashcard Rendered by JS -->
       </div>
     </div>
@@ -349,7 +349,7 @@
         <span style="font-size:11px; color:var(--primary); font-weight:600;" id="quran-verses-count-text">দেখাচ্ছে</span>
       </div>
 
-      <div class="scroll-content" id="quran-verses-container" style="padding: 12px 14px 85px 14px;">
+      <div class="scroll-content" id="quran-verses-container" style="padding: 12px 14px calc(var(--bottom-nav-total-height) + 24px) 14px;">
         <!-- Verses Rendered by JS -->
       </div>
     </div>
@@ -485,7 +485,7 @@
         </div>
       </div>
 
-      <div class="scroll-content" id="vscreen-words-container" style="padding: 10px 14px 85px 14px;">
+      <div class="scroll-content" id="vscreen-words-container" style="padding: 10px 14px calc(var(--bottom-nav-total-height) + 24px) 14px;">
         <!-- Words list rendered with checkboxes! -->
       </div>
     </div>
@@ -505,7 +505,7 @@
         <div class="progress-bar-fill" id="memorize-progress-bar" style="width: 5%;"></div>
       </div>
 
-      <div class="scroll-content" id="memorize-body-container" style="padding: 18px 16px 30px 16px;">
+      <div class="scroll-content" id="memorize-body-container" style="padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;">
         <!-- Injected by JS -->
       </div>
     </div>
@@ -525,7 +525,7 @@
         <div class="progress-bar-fill" id="placement-progress-bar" style="width: 0%;"></div>
       </div>
 
-      <div class="scroll-content" id="placement-body-container" style="padding: 18px 16px 30px 16px;">
+      <div class="scroll-content" id="placement-body-container" style="padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;">
         <!-- Injected by JS -->
       </div>
     </div>
@@ -545,7 +545,7 @@
         <div class="progress-bar-fill" id="session-progress-bar-fill" style="width: 20%;"></div>
       </div>
 
-      <div class="scroll-content" id="session-body-container" style="padding: 16px 16px 30px 16px;">
+      <div class="scroll-content" id="session-body-container" style="padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;">
         <!-- Step-by-step content rendered by JS:
              1. Review Card
              2. New Word (See & Understand)
@@ -698,7 +698,7 @@
         <button class="icon-btn" onclick="app.closeModal('practice-options-modal')">✕</button>
       </div>
 
-      <div class="practice-options-list" style="padding-bottom:10px;">
+      <div class="practice-options-list" style="padding-bottom:28px;">
         <!-- Option 0: Flashcard Practice (Only learned words) -->
         <div class="practice-choice-card" onclick="app.startFlashcardSession()">
           <div class="practice-choice-icon" style="background:#fef3c7; color:#b45309;">🗂️</div>
@@ -964,7 +964,7 @@
         </button>
       </div>
 
-      <div id="status-modal-words-list" style="max-height: 55vh; overflow-y: auto;">
+      <div id="status-modal-words-list" style="max-height: 55vh; max-height: 55dvh; overflow-y: auto;">
         <!-- Rendered by JS -->
       </div>
     </div>
@@ -1014,7 +1014,7 @@
 
   <!-- ================= MODAL: THEMED VOCAB FILTER BOTTOM SHEET ================= -->
   <div class="modal-overlay" id="vocab-filter-sheet-modal">
-    <div class="modal-sheet" style="max-height:86vh; padding-bottom:26px;">
+    <div class="modal-sheet" style="max-height:86vh; max-height:86dvh; padding-bottom:calc(26px + env(safe-area-inset-bottom, 0px));">
       <div class="sheet-drag-handle-bar" aria-hidden="true"></div>
       <!-- Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border-light); padding-bottom:10px;">

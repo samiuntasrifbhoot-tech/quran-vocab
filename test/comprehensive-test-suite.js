@@ -687,11 +687,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.3.0 (versionCode 5)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.3.1 (versionCode 6)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 5'), 'versionCode must be 5');
-  assert.ok(gradle.includes('versionName "1.3.0"'), 'versionName must be 1.3.0');
+  assert.ok(gradle.includes('versionCode 6'), 'versionCode must be 6');
+  assert.ok(gradle.includes('versionName "1.3.1"'), 'versionName must be 1.3.1');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 
