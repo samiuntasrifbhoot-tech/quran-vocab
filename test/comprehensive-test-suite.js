@@ -687,11 +687,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.4.0 (versionCode 7)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.4.1 (versionCode 8)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 7'), 'versionCode must be 7');
-  assert.ok(gradle.includes('versionName "1.4.0"'), 'versionName must be 1.4.0');
+  assert.ok(gradle.includes('versionCode 8'), 'versionCode must be 8');
+  assert.ok(gradle.includes('versionName "1.4.1"'), 'versionName must be 1.4.1');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 
@@ -703,7 +703,7 @@ console.log('\n📁 14B. Advanced Settings (Icon Changer, Text Size, TTS Voice):
 runTest('Advanced Settings: premium gate constant exists and is unlocked (false)', () => {
   const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
   assert.ok(appJs.includes('PREMIUM_FEATURES_LOCKED = false'), 'PREMIUM_FEATURES_LOCKED must exist and be false for the free release');
-  assert.ok(appJs.includes("APP_VERSION = '1.4.0'"), 'APP_VERSION constant must match build.gradle versionName');
+  assert.ok(appJs.includes("APP_VERSION = '1.4.1'"), 'APP_VERSION constant must match build.gradle versionName');
   assert.ok(appJs.includes('APP_ICON_CHOICES'), 'APP_ICON_CHOICES list must exist');
 });
 
@@ -763,6 +763,7 @@ runTest('Advanced Settings: build.gradle decodes icon-src at build time and no p
   assert.ok(gradle.includes("icon-src"), 'build.gradle must read icon sources from icon-src/');
   assert.ok(gradle.includes('generated/launcherIcons/res'), 'build.gradle must generate resources under build/generated/launcherIcons/res');
   assert.ok(gradle.includes('mipmap-xxxhdpi'), 'build.gradle must emit the icons as mipmap-xxxhdpi resources');
+  assert.ok(gradle.includes('ic_launcher_${baseName}_art.png'), 'build.gradle must also emit the _art PNG used as the adaptive-icon background layer');
   const resDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
   const leftovers = [];
   const walk = (dir) => {
@@ -780,6 +781,22 @@ runTest('Advanced Settings: build.gradle decodes icon-src at build time and no p
     assert.ok(appJs.includes(`icons/icon-alt${i}.b64`), `APP_ICON_CHOICES must load the alt${i} preview from its .b64 file`);
   }
   assert.ok(appJs.includes('data:image/png;base64,'), 'Icon picker must render previews via data: URLs');
+});
+
+runTest('Advanced Settings: all 32 alt icons are adaptive icons with the artwork as the background layer', () => {
+  const anydpiDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res', 'mipmap-anydpi-v26');
+  for (let i = 1; i <= 32; i++) {
+    const xmlPath = path.join(anydpiDir, `ic_launcher_alt${i}.xml`);
+    assert.ok(fs.existsSync(xmlPath), `mipmap-anydpi-v26/ic_launcher_alt${i}.xml must exist`);
+    const xml = fs.readFileSync(xmlPath, 'utf8');
+    assert.ok(xml.includes('<adaptive-icon'), `ic_launcher_alt${i}.xml must be an adaptive-icon definition`);
+    assert.ok(xml.includes(`<background android:drawable="@mipmap/ic_launcher_alt${i}_art"/>`), `ic_launcher_alt${i}.xml background must be its own _art mipmap so the artwork fills the whole tile`);
+    assert.ok(xml.includes('<foreground android:drawable="@drawable/ic_adaptive_transparent"/>'), `ic_launcher_alt${i}.xml foreground must be the transparent drawable so nothing covers the artwork`);
+  }
+  const fgPath = path.join(rootDir, 'android', 'app', 'src', 'main', 'res', 'drawable', 'ic_adaptive_transparent.xml');
+  assert.ok(fs.existsSync(fgPath), 'drawable/ic_adaptive_transparent.xml must exist');
+  const fg = fs.readFileSync(fgPath, 'utf8');
+  assert.ok(fg.includes('#00000000'), 'ic_adaptive_transparent must be a fully transparent shape');
 });
 
 runTest('Advanced Settings: playPronunciation honors the saved TTS voice and rate', () => {
