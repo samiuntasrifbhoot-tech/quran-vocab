@@ -1,9 +1,9 @@
-import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel } from './srs.js';
+import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, pickDistractorWords, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
 import { offlineStorage } from './storage.js';
 
 // App version label shown in Settings → Advanced Settings (keep in sync with
 // android/app/build.gradle versionName).
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 
 // Premium gate for the Advanced Settings features (app-icon changer, text
 // size, TTS voice & speed, theme). These features are FREE and fully unlocked
@@ -149,7 +149,14 @@ class QuranApp {
     this.sessionQueue = [];
     this.sessionStepIndex = 0;
     this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
-    this.sessionType = 'daily_mission'; // 'daily_mission', 'review', 'flashcard', 'practice', 'single_word', 'skip_exam'
+    this.sessionType = 'daily_mission'; // 'daily_mission', 'review', 'flashcard', 'practice', 'single_word', 'skip_exam', 'lesson', 'free_practice'
+    // Free Practice (পুরনো শব্দের প্র্যাকটিস, v1.5.0): while _freePractice is
+    // true, answer handlers must NOT call srs.rateWord or re-queue retries —
+    // practice is pure rehearsal and never touches FSRS scheduling. Missed
+    // words are collected in _practiceMissed for the session-end recap.
+    this._freePractice = false;
+    this._practiceMissed = new Map(); // wordId -> word (free practice only)
+    this._lessonContext = null; // { level, lesson } while a lesson session runs
     this.isSessionCardRevealed = false;
     this.isSkipExam = false;
     this._sessionAutoAdvanceTimer = null;
@@ -1678,6 +1685,7 @@ class QuranApp {
             ${isLevelAvailable ? `
               <button class="pill-btn" style="flex:1; border:1px solid var(--border);" onclick="app.showLevelWords(${lvl.level})">শব্দগুলো দেখুন</button>
               <button class="pill-btn active" style="flex:1;" onclick="app.openLevelPractice(${lvl.level})">অনুশীলন</button>
+              <button class="pill-btn" style="flex:1; border:1px solid var(--gold); color:var(--gold); font-weight:700;" onclick="app.openLevelLessons(${lvl.level})">📚 লেসনসমূহ</button>
             ` : `
               <button class="pill-btn" style="flex:1; opacity:0.6; border:1px solid var(--border);" disabled title="সম্পূর্ণ ২০০০ শব্দের ডাটা প্রয়োজন">অফলাইনে অনুপলব্ধ</button>
             `}
@@ -1706,6 +1714,92 @@ class QuranApp {
   openLevelPractice(levelNum) {
     const levelWords = this.vocab.filter(w => w.level === levelNum);
     this.buildCustomSession(levelWords, `লেভেল ${levelNum} অনুশীলন`);
+  }
+
+  // ---- Small lessons (v1.5.0): a level's 100 words as 10 lessons of 10 ----
+  // Lessons are only a presentation grouping over the existing word order;
+  // progress is derived live from SRS records (getLessonProgress), so words
+  // known via Placement Test / library tick / FSRS reviews count instantly.
+
+  openLevelLessons(levelNum) {
+    const title = document.getElementById('level-lessons-title');
+    const list = document.getElementById('level-lessons-list');
+    if (!list) return;
+    const lvlData = this.curriculum?.levels?.find(lvl => lvl.level === levelNum);
+    if (title) title.textContent = `লেভেল ${this._bnNum(levelNum)} — ছোট লেসন${lvlData ? `: ${lvlData.theme}` : ''}`;
+
+    const levelWords = this.vocab.filter(w => w.level === levelNum);
+    const lessons = getLessonsForLevel(levelWords);
+
+    if (lessons.length === 0) {
+      list.innerHTML = `<div style="font-size:13px; color:var(--text-muted); padding:10px 2px;">এই লেভেলের শব্দ এখনো লোড হয়নি।</div>`;
+    } else {
+      list.innerHTML = lessons.map((lessonWords, idx) => {
+        const p = getLessonProgress(lessonWords, this.srs.records);
+        const first = lessonWords[0];
+        const last = lessonWords[lessonWords.length - 1];
+        return `
+          <div class="practice-choice-card" onclick="app.startLessonSession(${levelNum}, ${idx})">
+            <div class="practice-choice-icon" style="background:${p.complete ? '#dcfce7' : '#fef3c7'}; color:${p.complete ? '#15803d' : '#b45309'};">${p.complete ? '✓' : this._bnNum(idx + 1)}</div>
+            <div class="practice-choice-info">
+              <div class="practice-choice-title">লেসন ${this._bnNum(idx + 1)}${p.complete ? ' — ✓ সম্পন্ন' : ''}</div>
+              <div class="practice-choice-desc">${this._bnNum(p.learned)}/${this._bnNum(p.total)} শেখা • শব্দ ${this.escapeHtml(first ? first.lemma_ar : '')} থেকে ${this.escapeHtml(last ? last.lemma_ar : '')} পর্যন্ত</div>
+            </div>
+            <span style="color:var(--text-muted); font-size:16px;">▸</span>
+          </div>
+        `;
+      }).join('');
+    }
+    this.openModal('level-lessons-modal');
+  }
+
+  startLessonSession(levelNum, lessonIndex) {
+    const levelWords = this.vocab.filter(w => w.level === levelNum);
+    const lessons = getLessonsForLevel(levelWords);
+    const lessonWords = lessons[lessonIndex];
+    if (!lessonWords || lessonWords.length === 0) return;
+
+    this.closeModal('level-lessons-modal');
+    if (this._sessionAutoAdvanceTimer) {
+      clearTimeout(this._sessionAutoAdvanceTimer);
+      this._sessionAutoAdvanceTimer = null;
+    }
+
+    this.sessionType = 'lesson';
+    this._freePractice = false;
+    this._lessonContext = { level: levelNum, lesson: lessonIndex + 1 };
+    this.sessionQueue = [];
+    this.sessionStepIndex = 0;
+    this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
+
+    // 1) Learn cards only for words not learned yet (known words already
+    //    count toward this lesson's progress).
+    lessonWords.forEach(w => {
+      const r = this.srs.records[w.id];
+      if (!r || r.state === MasteryState.NEW) {
+        this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: `লেসন ${lessonIndex + 1} • নতুন শব্দ` });
+      }
+    });
+
+    // 2) Short check: one meaning MCQ per lesson word (confusable options).
+    lessonWords.forEach(w => {
+      this.sessionQueue.push({
+        type: 'active_recall',
+        word: w,
+        qType: 'ar_to_bn',
+        lessonCheck: true,
+        stageLabel: `লেসন ${lessonIndex + 1} • যাচাই`,
+        ...this.generateQuizOptions(w, 'ar_to_bn')
+      });
+    });
+
+    this.sessionQueue.push({
+      type: 'summary',
+      customTitle: `লেভেল ${levelNum} • লেসন ${lessonIndex + 1} শেষ`,
+      lessonSummary: true
+    });
+    this.switchScreen('session');
+    this.renderSessionCurrentStep();
   }
 
   // ================= 3. REVIEW SCREEN =================
@@ -1786,6 +1880,16 @@ class QuranApp {
         </div>
 
         <div class="practice-options-grid">
+          <!-- Option -1: Free Practice Hub (learned words only, no FSRS effect) -->
+          <div class="practice-choice-card" onclick="app.openLearnedPracticeModal()" style="border:1px solid var(--gold);">
+            <div class="practice-choice-icon" style="background:#fef3c7; color:#b45309;">🎯</div>
+            <div class="practice-choice-info">
+              <div class="practice-choice-title">পুরনো শব্দের প্র্যাকটিস (Learned Words Practice)</div>
+              <div class="practice-choice-desc">ইতিমধ্যে শেখা শব্দগুলো মিশ্র প্রশ্নে (অর্থ, ফ্ল্যাশকার্ড, শব্দ বানানো) মুক্তভাবে ঝালাই করুন — এতে আপনার রিভিউ সময়সূচি বদলাবে না।</div>
+            </div>
+            <span style="color:var(--text-muted); font-size:16px;">▸</span>
+          </div>
+
           <!-- Option 0: Flashcard Practice (Only learned words) -->
           <div class="practice-choice-card" onclick="app.startFlashcardSession()">
             <div class="practice-choice-icon" style="background:#fef3c7; color:#b45309;">🗂️</div>
@@ -1877,6 +1981,7 @@ class QuranApp {
   // ================= 4. GUIDED DAILY SESSION FLOW =================
   startGuidedDailySession() {
     this.sessionType = 'daily_mission';
+    this._freePractice = false;
     if (this._sessionAutoAdvanceTimer) {
       clearTimeout(this._sessionAutoAdvanceTimer);
       this._sessionAutoAdvanceTimer = null;
@@ -2013,6 +2118,7 @@ class QuranApp {
 
   startFlashcardSession() {
     this.sessionType = 'flashcard';
+    this._freePractice = false;
     this.closeModal('practice-options-modal');
 
     if (this._sessionAutoAdvanceTimer) {
@@ -2043,6 +2149,7 @@ class QuranApp {
 
   buildCustomSession(wordsList, title = 'অনুশীলন', isReviewOnly = false) {
     this.sessionType = isReviewOnly ? 'review' : 'practice';
+    this._freePractice = false;
     this.sessionQueue = [];
     this.sessionStepIndex = 0;
     this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
@@ -2066,6 +2173,80 @@ class QuranApp {
     this.sessionQueue.push({ type: 'summary', customTitle: title });
     this.switchScreen('session');
     this.renderSessionCurrentStep();
+  }
+
+  // ---- Free Practice hub: পুরনো শব্দের প্র্যাকটিস (v1.5.0) ----
+  // Serves ONLY already-learned words (any SRS record beyond NEW). Practice
+  // is pure rehearsal: _freePractice makes every answer handler skip
+  // srs.rateWord and retry re-queues, so FSRS scheduling is never touched.
+
+  openLearnedPracticeModal() {
+    const countEl = document.getElementById('learned-practice-count');
+    if (countEl) {
+      const learnedCount = this.srs.getActiveLearnedWords(this.vocab).length;
+      countEl.textContent = learnedCount > 0
+        ? `আপনার শেখা শব্দ: ${this._bnNum(learnedCount)}টি — এখান থেকে ১৫টি প্রশ্ন আসবে।`
+        : 'এখনো কোনো শব্দ শেখা হয়নি — আগে কিছু শব্দ শিখে নিন, তারপর এখানে প্র্যাকটিস করতে পারবেন।';
+    }
+    this.openModal('learned-practice-modal');
+  }
+
+  buildPracticeQueue(words) {
+    // Mixed question types, cycling: flashcard self-check → build-the-word
+    // (where the word is buildable) → meaning MCQ (alternating direction).
+    const queue = [];
+    words.forEach((w, i) => {
+      const slot = i % 3;
+      if (slot === 0) {
+        queue.push({ type: 'flashcard', word: w, stageLabel: 'প্র্যাকটিস • ফ্ল্যাশকার্ড' });
+      } else if (slot === 1) {
+        const letters = this.getBuildLetters(w);
+        if (letters.length >= 2 && letters.length <= 10) {
+          queue.push({ type: 'build_word', word: w, stageLabel: 'প্র্যাকটিস • শব্দ বানান' });
+        } else {
+          queue.push({ type: 'active_recall', word: w, qType: 'ar_to_bn', stageLabel: 'প্র্যাকটিস • অর্থ', ...this.generateQuizOptions(w, 'ar_to_bn') });
+        }
+      } else {
+        const qType = (i % 2 === 0) ? 'ar_to_bn' : 'bn_to_ar';
+        queue.push({ type: 'active_recall', word: w, qType, stageLabel: 'প্র্যাকটিস • অর্থ', ...this.generateQuizOptions(w, qType) });
+      }
+    });
+    return queue;
+  }
+
+  beginPracticeSession(words, title) {
+    if (this._sessionAutoAdvanceTimer) {
+      clearTimeout(this._sessionAutoAdvanceTimer);
+      this._sessionAutoAdvanceTimer = null;
+    }
+    this.sessionType = 'free_practice';
+    this._freePractice = true;
+    this._practiceMissed = new Map();
+    this.sessionQueue = this.buildPracticeQueue(words);
+    this.sessionQueue.push({ type: 'summary', customTitle: title, practiceSummary: true });
+    this.sessionStepIndex = 0;
+    this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
+    this.switchScreen('session');
+    this.renderSessionCurrentStep();
+  }
+
+  startLearnedPractice(mode) {
+    this.closeModal('learned-practice-modal');
+    this.closeModal('practice-options-modal');
+    const pool = this.srs.getActiveLearnedWords(this.vocab);
+    if (pool.length === 0) {
+      this.showToast('এখনো কোনো শব্দ শেখা হয়নি — আগে কিছু শব্দ শিখুন।', 'error');
+      return;
+    }
+    const ordered = orderPracticeWords(pool, this.srs.records, mode === 'weak' ? 'weak' : 'random');
+    const picked = ordered.slice(0, FREE_PRACTICE_SESSION_SIZE);
+    this.beginPracticeSession(picked, mode === 'weak' ? 'পুরনো শব্দের প্র্যাকটিস — দুর্বল শব্দ আগে' : 'পুরনো শব্দের প্র্যাকটিস');
+  }
+
+  startMissedPractice() {
+    const missed = [...this._practiceMissed.values()];
+    if (missed.length === 0) return;
+    this.beginPracticeSession(missed, 'ভুল শব্দগুলোর আবার প্র্যাকটিস');
   }
 
   renderSessionCurrentStep() {
@@ -2173,8 +2354,14 @@ class QuranApp {
   submitSessionRating(rating) {
     const item = this.sessionQueue[this.sessionStepIndex];
     if (item && item.word) {
-      this.srs.rateWord(item.word.id, rating);
-      this.sessionStats.reviewCount += 1;
+      if (this._freePractice) {
+        // Free practice never touches FSRS scheduling — just track misses.
+        if (rating === 0) this._practiceMissed.set(item.word.id, item.word);
+        this.sessionStats.reviewCount += 1;
+      } else {
+        this.srs.rateWord(item.word.id, rating);
+        this.sessionStats.reviewCount += 1;
+      }
     }
     this.nextSessionStep();
   }
@@ -2470,6 +2657,14 @@ class QuranApp {
   submitFlashcardRating(rating) {
     const item = this.sessionQueue[this.sessionStepIndex];
     if (item && item.word) {
+      if (this._freePractice) {
+        // Free practice: no FSRS rating, no re-queue — only the missed list.
+        if (rating === 0) this._practiceMissed.set(item.word.id, item.word);
+        this.sessionStats.reviewCount += 1;
+        try { if (navigator.vibrate) navigator.vibrate(rating === 0 ? 45 : 25); } catch (e) {}
+        this.nextSessionStep();
+        return;
+      }
       this.srs.rateWord(item.word.id, rating);
       this.sessionStats.reviewCount += 1;
 
@@ -2633,7 +2828,10 @@ class QuranApp {
       st.wasCorrect = true;
       st.lastWrong = false;
       // First-try success counts as Easy, a retry success as Good.
-      this.srs.rateWord(word.id, st.attempts === 1 ? 3 : 2);
+      // Free practice skips the rating entirely (no FSRS mutation).
+      if (!this._freePractice) {
+        this.srs.rateWord(word.id, st.attempts === 1 ? 3 : 2);
+      }
       this.sessionStats.quizCorrect += 1;
       this.sessionStats.quizTotal += 1;
       this.sessionStats.reviewCount += 1;
@@ -2654,7 +2852,11 @@ class QuranApp {
     st.gaveUp = true;
     st.wasCorrect = false;
     st.lastWrong = false;
-    this.srs.rateWord(word.id, 0);
+    if (this._freePractice) {
+      this._practiceMissed.set(word.id, word);
+    } else {
+      this.srs.rateWord(word.id, 0);
+    }
     this.sessionStats.quizTotal += 1;
     this.sessionStats.reviewCount += 1;
     try { if (navigator.vibrate) navigator.vibrate(45); } catch (e) {}
@@ -2844,8 +3046,11 @@ class QuranApp {
   }
 
   generateQuizOptions(targetWord, qType) {
-    const distractors = this.vocab.filter(w => w.id !== targetWord.id);
-    const shuffledDistractors = this.shuffleArray([...distractors]).slice(0, 3);
+    // Confusable distractors (v1.5.0): prefer the same root family, then a
+    // similar written form, then the same level / part of speech — random
+    // words only as a last resort. The generator also guarantees no option
+    // can duplicate the correct answer's text.
+    const shuffledDistractors = pickDistractorWords(targetWord, this.vocab, 3);
     const choices = [targetWord, ...shuffledDistractors];
     const shuffledChoices = this.shuffleArray(choices);
 
@@ -2971,8 +3176,14 @@ class QuranApp {
         nextBtn.textContent = 'বুঝেছি, পরবর্তী ধাপ ➔';
       }
 
+      // Free practice: a wrong answer only joins the missed-words recap —
+      // no FSRS rating and no retry re-queue.
+      if (word && this._freePractice) {
+        this._practiceMissed.set(word.id, word);
+      }
+
       // Adaptive retry: Re-queue failed word so learner is re-tested on it until mastered!
-      if (word && !item.isRetryQueued) {
+      if (word && !item.isRetryQueued && !this._freePractice) {
         item.isRetryQueued = true;
         this.srs.rateWord(word.id, 0);
 
@@ -3121,6 +3332,66 @@ class QuranApp {
     // A session just finished — silently refresh the Downloads auto-backup
     // if progress changed during it.
     this.maybeAutoBackup();
+
+    // Lesson check result (v1.5.0): simple score over the lesson's 10 words.
+    if (item.lessonSummary) {
+      const checks = this.sessionQueue.filter(it => it.lessonCheck && it.word);
+      const total = checks.length;
+      const correct = checks.filter(it => it.userCorrect).length;
+      const ctx = this._lessonContext || {};
+      let progressLine = '';
+      if (ctx.level && ctx.lesson) {
+        const levelWords = this.vocab.filter(w => w.level === ctx.level);
+        const lessonWords = getLessonsForLevel(levelWords)[ctx.lesson - 1] || [];
+        const p = getLessonProgress(lessonWords, this.srs.records);
+        progressLine = p.complete
+          ? `এই লেসনের সব ${this._bnNum(p.total)}টি শব্দই এখন শেখা ✓`
+          : `এই লেসনে এখন ${this._bnNum(p.learned)}/${this._bnNum(p.total)}টি শব্দ শেখা`;
+      }
+      container.innerHTML = `
+        <div class="session-complete-box">
+          <div class="session-complete-icon">📚</div>
+          <div class="session-complete-title">লেসন শেষ! ${this._bnNum(total)}টার মধ্যে ${this._bnNum(correct)}টা ঠিক</div>
+          <div class="session-complete-sub">${this.escapeHtml(item.customTitle || '')}<br>${progressLine}</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn-primary session-start-btn" onclick="app.completeAndExitSession()">🏠 হোমে ফিরুন</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // Free-practice recap (v1.5.0): missed words with meanings + re-run.
+    if (item.practiceSummary) {
+      const missed = [...this._practiceMissed.values()];
+      const missedHtml = missed.length === 0
+        ? `<div style="font-size:14px; color:#15803d; font-weight:700; margin-bottom:16px;">সব ঠিক হয়েছে — একটাও ভুল হয়নি! 🎉</div>`
+        : `
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:8px; text-align:left;">যেসব শব্দে ভুল হয়েছে (${this._bnNum(missed.length)}টি):</div>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px; text-align:left;">
+            ${missed.map(w => `
+              <div style="display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px 12px;">
+                <span dir="rtl" style="font-family:'Amiri', serif; font-size:20px; font-weight:700;">${this.escapeHtml(w.lemma_ar)}</span>
+                <span style="font-size:13px; color:var(--text-primary);">${this.escapeHtml(w.primary_meaning_bn || '')}</span>
+                <span style="font-size:11px; color:var(--text-muted);">${this.escapeHtml(w.primary_meaning_en || '')}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      container.innerHTML = `
+        <div class="session-complete-box">
+          <div class="session-complete-icon">🎯</div>
+          <div class="session-complete-title">প্র্যাকটিস শেষ!</div>
+          <div class="session-complete-sub">এই প্র্যাকটিসে আপনার রিভিউ সময়সূচি (FSRS) বদলায়নি — এটি ছিল মুক্ত ঝালাই।</div>
+          ${missedHtml}
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${missed.length > 0 ? `<button class="btn-primary session-start-btn" onclick="app.startMissedPractice()">🔁 ভুলগুলো আবার দেখি (${this._bnNum(missed.length)}টি)</button>` : ''}
+            <button class="pill-btn" style="border:1px solid var(--border); padding:12px;" onclick="app.completeAndExitSession()">🏠 হোমে ফিরুন</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
 
     if (this.isSkipExam || item.isSkipExam) {
       const isPassed = accuracy >= 80;
@@ -3331,6 +3602,7 @@ class QuranApp {
       clearTimeout(this._sessionAutoAdvanceTimer);
       this._sessionAutoAdvanceTimer = null;
     }
+    this._freePractice = false;
     this.srs.recordActivity();
     this.srs.saveState();
     this.switchScreen('home');
@@ -4912,6 +5184,7 @@ class QuranApp {
 
   startLevelSkipExam(targetLvl, targetDay) {
     this.sessionType = 'skip_exam';
+    this._freePractice = false;
     this.closeModal('day-skip-modal');
 
     // Collect words from this level
@@ -5250,6 +5523,7 @@ class QuranApp {
 
   practiceActiveWord() {
     this.sessionType = 'single_word';
+    this._freePractice = false;
     const word = this.vocabMap.get(this.activeWordId);
     if (!word) return;
     this.closeModal('word-detail-modal');
@@ -5323,6 +5597,7 @@ class QuranApp {
 
   startSpecificPractice(mode) {
     this.sessionType = 'practice';
+    this._freePractice = false;
     this.closeModal('practice-options-modal');
 
     if (this._sessionAutoAdvanceTimer) {
