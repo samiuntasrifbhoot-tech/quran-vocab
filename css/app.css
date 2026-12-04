@@ -795,10 +795,11 @@ body.dark-mode .pill-btn.active {
   width: 100%;
   max-width: 540px;
   max-height: 90vh;
+  max-height: 90dvh;
   background: var(--surface);
   border-top-left-radius: var(--radius-xl);
   border-top-right-radius: var(--radius-xl);
-  padding: 14px 18px calc(24px + env(safe-area-inset-bottom, 0px)) 18px;
+  padding: 14px 18px calc(32px + env(safe-area-inset-bottom, 0px)) 18px;
   overflow-y: auto;
   border: 1px solid var(--border);
   box-shadow: 0 -10px 40px rgba(0,0,0,0.3);
@@ -2227,6 +2228,7 @@ body.dark-mode .duo-track-line {
 /* ================= ENHANCED WORD DETAIL & PRACTICE OPTIONS ================= */
 .word-detail-scroll-area {
   max-height: 75vh;
+  max-height: 75dvh;
   overflow-y: auto;
   padding-right: 2px;
   scrollbar-width: thin;
@@ -2456,7 +2458,7 @@ body.dark-mode .subtle-feedback-wrong {
 /* Mobile PWA Hardware Back Button Toast */
 .exit-confirm-toast {
   position: fixed;
-  bottom: 84px;
+  bottom: calc(var(--bottom-nav-total-height) + 16px);
   left: 50%;
   transform: translateX(-50%);
   background: rgba(13, 56, 44, 0.95);
@@ -2708,6 +2710,7 @@ body.dark-mode .vfilter-sheet-tab.active {
   flex-direction: column;
   gap: 7px;
   max-height: 52vh;
+  max-height: 52dvh;
   overflow-y: auto;
   padding-right: 2px;
   scrollbar-width: thin;
