@@ -3386,3 +3386,64 @@ body.dark-mode .build-feedback-bad {
   background: rgba(245, 158, 11, 0.16);
   color: #fcd34d;
 }
+
+/* ================= ADVANCED SETTINGS (v1.4.0) ================= */
+/* App-icon picker grid */
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.icon-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.icon-option img {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+.icon-option span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.25;
+}
+.icon-option.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold-border);
+}
+.icon-option.selected span {
+  color: var(--text-primary);
+}
+
+/* App-wide text size — web fallback only. Inside the Android app the
+   WebView text-zoom bridge method is used instead (see applyTextSize).
+   The viewport's CSS-pixel size is divided by the same factor so the
+   zoomed rendering still fits the screen exactly. */
+html.text-scale-large .app-viewport {
+  zoom: 1.15;
+  width: calc(100% / 1.15);
+  max-width: calc(540px / 1.15);
+  height: calc(100vh / 1.15);
+  height: calc(100dvh / 1.15);
+}
+html.text-scale-xlarge .app-viewport {
+  zoom: 1.3;
+  width: calc(100% / 1.3);
+  max-width: calc(540px / 1.3);
+  height: calc(100vh / 1.3);
+  height: calc(100dvh / 1.3);
+}

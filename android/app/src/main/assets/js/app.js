@@ -1,6 +1,68 @@
 import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel } from './srs.js';
 import { offlineStorage } from './storage.js';
 
+// App version label shown in Settings → Advanced Settings (keep in sync with
+// android/app/build.gradle versionName).
+export const APP_VERSION = '1.4.0';
+
+// Premium gate for the Advanced Settings features (app-icon changer, text
+// size, TTS voice & speed, theme). These features are FREE and fully unlocked
+// right now. At Play Store release time the owner plans to move them into the
+// paid premium version — when that day comes, set this ONE constant to true
+// and the whole Advanced Settings section will lock behind the future premium
+// unlock (no payment flow exists yet).
+// প্রিমিয়াম গেট: এখন false মানেই সব অ্যাডভান্স ফিচার ফ্রি ও খোলা। Play Store-এ
+// প্রিমিয়াম সংস্করণ চালুর সময় শুধু এই মানটি true করে দিলেই অ্যাডভান্স
+// সেটিংস বিভাগটি লক হয়ে যাবে।
+export const PREMIUM_FEATURES_LOCKED = false;
+
+// Launcher icon choices for the Advanced Settings icon picker. 'default' is
+// the original icon; alt1..alt32 map to the .IconAlt1..32 activity-aliases in
+// AndroidManifest.xml. Alternate icons ship as base64 TEXT files (each .b64
+// file holds a 192x192 PNG) so the project stays text-only: the picker
+// fetches icons/icon-altN.b64 and shows it via a data: URL, while the
+// Android build decodes android/app/icon-src/altN.b64 into the real
+// launcher-icon resources (see decodeLauncherIcons in android/app/build.gradle).
+export const APP_ICON_CHOICES = [
+  { id: 'default', nameBn: 'ডিফল্ট', preview: 'icon.svg' },
+  { id: 'alt1', nameBn: 'সবুজ-সোনালি', previewB64: 'icons/icon-alt1.b64' },
+  { id: 'alt2', nameBn: 'নেভি আধুনিক', previewB64: 'icons/icon-alt2.b64' },
+  { id: 'alt3', nameBn: 'অর্ধচন্দ্র', previewB64: 'icons/icon-alt3.b64' },
+  { id: 'alt4', nameBn: 'জ্যামিতিক তারা', previewB64: 'icons/icon-alt4.b64' },
+  { id: 'alt5', nameBn: 'নামসহ সবুজ', previewB64: 'icons/icon-alt5.b64' },
+  { id: 'alt6', nameBn: 'নামসহ নেভি', previewB64: 'icons/icon-alt6.b64' },
+  { id: 'alt7', nameBn: 'ইকরা ক্যালিগ্রাফি', previewB64: 'icons/icon-alt7.b64' },
+  { id: 'alt8', nameBn: 'Q মনোগ্রাম', previewB64: 'icons/icon-alt8.b64' },
+  { id: 'alt9', nameBn: 'ক্যালিগ্রাফি নামসহ', previewB64: 'icons/icon-alt9.b64' },
+  { id: 'alt10', nameBn: 'গম্বুজ নামসহ', previewB64: 'icons/icon-alt10.b64' },
+  { id: 'alt11', nameBn: 'সোনালি ক্বাফ', previewB64: 'icons/icon-alt11.b64' },
+  { id: 'alt12', nameBn: 'ত্রিমাত্রিক বই', previewB64: 'icons/icon-alt12.b64' },
+  { id: 'alt13', nameBn: 'ক্যালিগ্রাফি বই', previewB64: 'icons/icon-alt13.b64' },
+  { id: 'alt14', nameBn: 'পালক-কলম বই', previewB64: 'icons/icon-alt14.b64' },
+  { id: 'alt15', nameBn: 'ফ্ল্যাশকার্ড', previewB64: 'icons/icon-alt15.b64' },
+  { id: 'alt16', nameBn: 'রিভিশন তীর', previewB64: 'icons/icon-alt16.b64' },
+  { id: 'alt17', nameBn: 'Q বই', previewB64: 'icons/icon-alt17.b64' },
+  { id: 'alt18', nameBn: 'চারা ও চাঁদ', previewB64: 'icons/icon-alt18.b64' },
+  { id: 'alt19', nameBn: 'আলোকিত বই', previewB64: 'icons/icon-alt19.b64' },
+  { id: 'alt20', nameBn: 'সোনালি মেডেলিয়ন', previewB64: 'icons/icon-alt20.b64' },
+  { id: 'alt21', nameBn: 'জ্যামিতিক ফুল', previewB64: 'icons/icon-alt21.b64' },
+  { id: 'alt22', nameBn: 'Q ও চারাগাছ', previewB64: 'icons/icon-alt22.b64' },
+  { id: 'alt23', nameBn: 'আলো ছড়ানো বই', previewB64: 'icons/icon-alt23.b64' },
+  { id: 'alt24', nameBn: 'কালোতে Q বই', previewB64: 'icons/icon-alt24.b64' },
+  { id: 'alt25', nameBn: 'ঝলমলে সোনালি বই', previewB64: 'icons/icon-alt25.b64' },
+  { id: 'alt26', nameBn: 'সবুজ মেডেলিয়ন', previewB64: 'icons/icon-alt26.b64' },
+  { id: 'alt27', nameBn: 'রেহালে চাঁদ', previewB64: 'icons/icon-alt27.b64' },
+  { id: 'alt28', nameBn: 'সোনালি ফুল নকশা', previewB64: 'icons/icon-alt28.b64' },
+  { id: 'alt29', nameBn: 'উজ্জ্বল বই', previewB64: 'icons/icon-alt29.b64' },
+  { id: 'alt30', nameBn: 'Q চারা (নতুন)', previewB64: 'icons/icon-alt30.b64' },
+  { id: 'alt31', nameBn: 'Q লোগো কালো', previewB64: 'icons/icon-alt31.b64' },
+  { id: 'alt32', nameBn: 'বুকমার্ক বই', previewB64: 'icons/icon-alt32.b64' }
+];
+
+// Cache of decoded icon-preview data URLs, keyed by the .b64 file URL, so
+// re-opening Settings never re-fetches or re-decodes a preview.
+const APP_ICON_PREVIEW_CACHE = new Map();
+
 export const VOCAB_CATEGORIES = [
   { id: 'all', nameBn: 'সকল বিষয় / ক্যাটাগরি', sub: '১০০% সমগ্র কুরআনিক শব্দকোষ (২০০০ শব্দ)', icon: '🏷️', count: 2000 },
   { id: 'Grammar / function words', nameBn: 'অব্যয় ও সর্বনাম', sub: 'কুরআনের মূল কাঠামো শব্দ', icon: '🧩', count: 101 },
@@ -320,12 +382,22 @@ class QuranApp {
     this.setupEventListeners();
     this.applyTheme(this.srs.settings.darkMode);
     this.applyArabicFontSize(this.srs.settings.arabicFontSize || 'large');
+    this.applyTextSize(this.srs.settings.textSize || 'normal');
+    // Voices often load asynchronously — keep the Advanced Settings
+    // voice picker up to date when the device voice list arrives.
+    if ('speechSynthesis' in window && !this._ttsVoicesListenerBound) {
+      this._ttsVoicesListenerBound = true;
+      try {
+        window.speechSynthesis.addEventListener('voiceschanged', () => this.populateTTSVoiceOptions());
+      } catch (e) {}
+    }
 
     // 1. Await SRS Storage initialization so IndexedDB backups are merged BEFORE rendering
     try {
       await this.srs.initStorage();
       this.applyTheme(this.srs.settings.darkMode);
       this.applyArabicFontSize(this.srs.settings.arabicFontSize || 'large');
+      this.applyTextSize(this.srs.settings.textSize || 'normal');
     } catch (e) {
       console.warn('[App Init] SRS storage init warning:', e);
     }
@@ -655,6 +727,223 @@ class QuranApp {
     }
   }
 
+  // ============================================================
+  // ADVANCED SETTINGS (v1.4.0) — app icon, text size, TTS voice
+  // & speed, theme. Free & unlocked while PREMIUM_FEATURES_LOCKED
+  // is false (see the constant at the top of this file).
+  // ============================================================
+
+  /** True when the Android WebView bridge is available (inside the APK). */
+  hasAndroidBridge() {
+    return typeof window !== 'undefined' && !!window.AndroidBridge;
+  }
+
+  /** Refresh the whole Advanced Settings UI from saved settings. */
+  refreshAdvancedSettingsUI() {
+    const lockedBox = document.getElementById('advanced-settings-locked');
+    const contentBox = document.getElementById('advanced-settings-content');
+    if (lockedBox) lockedBox.style.display = PREMIUM_FEATURES_LOCKED ? 'block' : 'none';
+    if (contentBox) contentBox.style.display = PREMIUM_FEATURES_LOCKED ? 'none' : 'block';
+    const versionLabel = document.getElementById('app-version-label');
+    if (versionLabel) versionLabel.textContent = APP_VERSION;
+    if (PREMIUM_FEATURES_LOCKED) return;
+
+    // Text size buttons
+    const textSize = this.srs.settings.textSize || 'normal';
+    document.querySelectorAll('.text-size-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.size === textSize);
+    });
+    // TTS speed buttons
+    const rate = parseFloat(this.srs.settings.ttsRate) || 1.0;
+    document.querySelectorAll('.tts-rate-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.rate) - rate) < 0.001);
+    });
+    // Theme buttons
+    document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', (btn.dataset.theme === 'dark') === !!this.srs.settings.darkMode);
+    });
+    this.renderAppIconOptions();
+    this.populateTTSVoiceOptions();
+    // The icon changer only works inside the Android app
+    const webNote = document.getElementById('app-icon-web-note');
+    if (webNote) {
+      const bridgeReady = this.hasAndroidBridge() && typeof window.AndroidBridge.setAppIcon === 'function';
+      webNote.style.display = bridgeReady ? 'none' : 'block';
+    }
+  }
+
+  // ---- App icon changer ----
+
+  /** Current icon id: the native bridge is the source of truth in the APK. */
+  getSelectedAppIcon() {
+    if (this.hasAndroidBridge() && typeof window.AndroidBridge.getAppIcon === 'function') {
+      try {
+        const nativeId = window.AndroidBridge.getAppIcon();
+        if (nativeId) return nativeId;
+      } catch (e) {}
+    }
+    return this.srs.settings.appIcon || 'default';
+  }
+
+  renderAppIconOptions() {
+    const grid = document.getElementById('app-icon-options');
+    if (!grid) return;
+    const selected = this.getSelectedAppIcon();
+    grid.innerHTML = APP_ICON_CHOICES.map(choice => `
+      <button type="button" class="icon-option${choice.id === selected ? ' selected' : ''}" onclick="app.setAppIcon('${choice.id}')" aria-label="${choice.nameBn}">
+        ${choice.previewB64
+          ? `<img data-icon-b64="${choice.previewB64}" src="icon.svg" alt="${choice.nameBn}" referrerpolicy="no-referrer">`
+          : `<img src="${choice.preview}" alt="${choice.nameBn}" referrerpolicy="no-referrer">`}
+        <span>${choice.nameBn}</span>
+      </button>
+    `).join('');
+    this.hydrateAppIconPreviews(grid);
+  }
+
+  /**
+   * Icon previews ship as base64 text files; fetch each one and swap the
+   * placeholder image for a data: URL once loaded. Results are cached, and a
+   * failed fetch simply leaves the placeholder in place.
+   */
+  hydrateAppIconPreviews(root) {
+    root.querySelectorAll('img[data-icon-b64]').forEach(img => {
+      const url = img.getAttribute('data-icon-b64');
+      if (!url) return;
+      if (APP_ICON_PREVIEW_CACHE.has(url)) {
+        img.src = APP_ICON_PREVIEW_CACHE.get(url);
+        return;
+      }
+      fetch(url)
+        .then(res => res.text())
+        .then(text => {
+          const dataUrl = 'data:image/png;base64,' + text.replace(/\s+/g, '');
+          APP_ICON_PREVIEW_CACHE.set(url, dataUrl);
+          img.src = dataUrl;
+        })
+        .catch(() => {});
+    });
+  }
+
+  setAppIcon(id) {
+    if (PREMIUM_FEATURES_LOCKED) return;
+    if (!APP_ICON_CHOICES.some(c => c.id === id)) id = 'default';
+    this.srs.settings.appIcon = id;
+    this.srs.saveState();
+    if (this.hasAndroidBridge() && typeof window.AndroidBridge.setAppIcon === 'function') {
+      try { window.AndroidBridge.setAppIcon(id); } catch (e) {}
+      this.showToast('অ্যাপ আইকন বদলে দেওয়া হয়েছে — হোম স্ক্রিনে দেখুন। আইকন বদলাতে কয়েক সেকেন্ড লাগতে পারে।', 'success', 4200);
+    } else {
+      this.showToast('আইকনের পছন্দ সংরক্ষিত হয়েছে — এটি Android অ্যাপে প্রযোজ্য হবে।', 'success', 3600);
+    }
+    this.renderAppIconOptions();
+  }
+
+  // ---- App-wide text size ----
+
+  applyTextSize(size) {
+    const zoomBySize = { normal: 100, large: 115, xlarge: 130 };
+    const zoom = zoomBySize[size] || 100;
+    // In the Android app, WebView text zoom scales every text on every
+    // screen (including modals) without touching the layout.
+    if (this.hasAndroidBridge() && typeof window.AndroidBridge.setTextZoom === 'function') {
+      document.documentElement.classList.remove('text-scale-large', 'text-scale-xlarge');
+      try { window.AndroidBridge.setTextZoom(zoom); } catch (e) {}
+      return;
+    }
+    // Web fallback: CSS zoom on the app viewport (see css/app.css).
+    document.documentElement.classList.remove('text-scale-large', 'text-scale-xlarge');
+    if (size === 'large') document.documentElement.classList.add('text-scale-large');
+    if (size === 'xlarge') document.documentElement.classList.add('text-scale-xlarge');
+  }
+
+  setTextSize(size) {
+    if (PREMIUM_FEATURES_LOCKED) return;
+    if (!['normal', 'large', 'xlarge'].includes(size)) size = 'normal';
+    this.srs.settings.textSize = size;
+    this.srs.saveState();
+    this.applyTextSize(size);
+    document.querySelectorAll('.text-size-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.size === size);
+    });
+  }
+
+  // ---- Pronunciation (TTS) voice & speed ----
+
+  /** All voices usable for Arabic first, then the rest of the device voices. */
+  getTTSVoiceList() {
+    if (!('speechSynthesis' in window)) return [];
+    let voices = [];
+    try { voices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    const isArabic = v => (v.lang && v.lang.toLowerCase().startsWith('ar')) ||
+      (v.name && v.name.toLowerCase().includes('arabic'));
+    const arabic = voices.filter(isArabic);
+    const others = voices.filter(v => !isArabic(v));
+    return [...arabic, ...others];
+  }
+
+  populateTTSVoiceOptions() {
+    const select = document.getElementById('tts-voice-select');
+    if (!select) return;
+    const voices = this.getTTSVoiceList();
+    const saved = this.srs.settings.ttsVoiceURI || '';
+    const current = select.value;
+    select.innerHTML = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '';
+    autoOpt.textContent = 'স্বয়ংক্রিয় (আরবি ভয়েস)';
+    select.appendChild(autoOpt);
+    voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = `${v.name} (${v.lang})`;
+      select.appendChild(opt);
+    });
+    select.value = [...select.options].some(o => o.value === saved) ? saved : (current || '');
+    const hint = document.getElementById('tts-voice-hint');
+    if (hint) {
+      const hasArabic = voices.some(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+      hint.textContent = voices.length === 0
+        ? 'ভয়েসের তালিকা এখনো লোড হয়নি — একটু পরে আবার খুলুন। তালিকা খালি থাকলে ডিভাইসের ডিফল্ট ভয়েস ব্যবহৃত হবে।'
+        : (hasArabic
+          ? 'তালিকার প্রথমে আরবি ভয়েসগুলো দেখানো হয়েছে।'
+          : 'এই ডিভাইসে আরবি ভয়েস পাওয়া যায়নি — ডিফল্ট ভয়েসে উচ্চারণ শোনানো হবে।');
+    }
+  }
+
+  setTTSVoice(voiceURI) {
+    if (PREMIUM_FEATURES_LOCKED) return;
+    this.srs.settings.ttsVoiceURI = voiceURI || '';
+    this.srs.saveState();
+  }
+
+  setTTSRate(rate) {
+    if (PREMIUM_FEATURES_LOCKED) return;
+    const allowed = [0.8, 1.0, 1.15];
+    const parsed = parseFloat(rate);
+    this.srs.settings.ttsRate = allowed.includes(parsed) ? parsed : 1.0;
+    this.srs.saveState();
+    document.querySelectorAll('.tts-rate-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.rate) - this.srs.settings.ttsRate) < 0.001);
+    });
+  }
+
+  /** Test-play a short Arabic phrase with the chosen voice & speed. */
+  testTTSVoice() {
+    this.playPronunciation('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ');
+  }
+
+  // ---- Theme (reuses the existing darkMode setting & CSS variables) ----
+
+  setThemeMode(isDark) {
+    if (PREMIUM_FEATURES_LOCKED) return;
+    this.srs.settings.darkMode = !!isDark;
+    this.srs.saveState();
+    this.applyTheme(!!isDark);
+    document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+      btn.classList.toggle('active', (btn.dataset.theme === 'dark') === !!isDark);
+    });
+  }
+
   switchScreen(screenName, skipHistory = false) {
     if (this._sessionAutoAdvanceTimer) {
       clearTimeout(this._sessionAutoAdvanceTimer);
@@ -738,6 +1027,9 @@ class QuranApp {
         sheet.style.transition = '';
       }
       el.style.display = 'flex';
+      if (modalId === 'settings-modal') {
+        this.refreshAdvancedSettingsUI();
+      }
       if (typeof window !== 'undefined' && window.history) {
         window.history.pushState({ modalId: modalId, appScreen: this.currentScreen }, '');
       }
@@ -5495,9 +5787,14 @@ class QuranApp {
 
       try {
         const voices = window.speechSynthesis.getVoices();
-        const arVoice = findArabicVoice(voices);
-        if (arVoice) {
-          u.voice = arVoice;
+        // Advanced Settings: a manually chosen voice always wins.
+        const chosenURI = this.srs.settings.ttsVoiceURI || '';
+        const chosenVoice = chosenURI ? voices.find(v => v.voiceURI === chosenURI) : null;
+        if (chosenVoice) {
+          u.voice = chosenVoice;
+          if (chosenVoice.lang) u.lang = chosenVoice.lang;
+        } else if (findArabicVoice(voices)) {
+          u.voice = findArabicVoice(voices);
         } else if (voices.length > 0) {
           this.notifyNoArabicVoiceOnce();
         } else {
@@ -5512,7 +5809,9 @@ class QuranApp {
           }, 700);
         }
       } catch (ve) {}
-      u.rate = 0.82;
+      // Advanced Settings pronunciation speed (ধীর 0.8 / স্বাভাবিক 1.0 / দ্রুত 1.15)
+      const savedRate = parseFloat(this.srs.settings.ttsRate);
+      u.rate = [0.8, 1.0, 1.15].includes(savedRate) ? savedRate : 1.0;
       u.onend = () => {
         if (typeof onEnd === 'function') onEnd();
       };

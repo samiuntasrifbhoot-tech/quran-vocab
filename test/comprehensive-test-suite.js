@@ -687,12 +687,107 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.3.1 (versionCode 6)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.4.0 (versionCode 7)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 6'), 'versionCode must be 6');
-  assert.ok(gradle.includes('versionName "1.3.1"'), 'versionName must be 1.3.1');
+  assert.ok(gradle.includes('versionCode 7'), 'versionCode must be 7');
+  assert.ok(gradle.includes('versionName "1.4.0"'), 'versionName must be 1.4.0');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
+});
+
+// ----------------------------------------------------
+// TEST GROUP 14B: Advanced Settings (v1.4.0) — premium gate, icon changer, text size, TTS
+// ----------------------------------------------------
+console.log('\n📁 14B. Advanced Settings (Icon Changer, Text Size, TTS Voice):');
+
+runTest('Advanced Settings: premium gate constant exists and is unlocked (false)', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(appJs.includes('PREMIUM_FEATURES_LOCKED = false'), 'PREMIUM_FEATURES_LOCKED must exist and be false for the free release');
+  assert.ok(appJs.includes("APP_VERSION = '1.4.0'"), 'APP_VERSION constant must match build.gradle versionName');
+  assert.ok(appJs.includes('APP_ICON_CHOICES'), 'APP_ICON_CHOICES list must exist');
+});
+
+runTest('Advanced Settings: settings modal contains the Advanced section with all controls', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.ok(html.includes('অ্যাডভান্স সেটিংস'), 'Settings modal must include the অ্যাডভান্স সেটিংস heading');
+  assert.ok(html.includes('id="app-icon-options"'), 'Icon picker grid container must exist');
+  assert.ok(html.includes('id="tts-voice-select"'), 'TTS voice select must exist');
+  assert.ok(html.includes('text-size-opt-btn') && html.includes('tts-rate-opt-btn') && html.includes('theme-opt-btn'), 'Text size, TTS rate and theme option buttons must exist');
+  assert.ok(html.includes('আইকন বদলাতে কয়েক সেকেন্ড লাগতে পারে'), 'Icon changer must show the Bengali delay note');
+});
+
+runTest('Advanced Settings: manifest declares 32 disabled icon aliases plus the default launcher', () => {
+  const manifest = fs.readFileSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'), 'utf8');
+  const aliasCount = (manifest.match(/<activity-alias/g) || []).length;
+  assert.strictEqual(aliasCount, 32, 'Manifest must declare exactly 32 activity-alias entries');
+  for (let i = 1; i <= 32; i++) {
+    assert.ok(manifest.includes(`.IconAlt${i}"`), `Manifest must declare .IconAlt${i}`);
+    assert.ok(manifest.includes(`@mipmap/ic_launcher_alt${i}`), `Manifest must reference @mipmap/ic_launcher_alt${i}`);
+  }
+  const disabledCount = (manifest.match(/android:enabled="false"/g) || []).length;
+  assert.strictEqual(disabledCount, 32, 'All 32 aliases must start disabled so only the default icon shows');
+});
+
+runTest('Advanced Settings: MainActivity bridge exposes getAppIcon/setAppIcon/setTextZoom', () => {
+  const mainAct = fs.readFileSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'java', 'com', 'quranvocab', 'app', 'MainActivity.java'), 'utf8');
+  assert.ok(mainAct.includes('public String getAppIcon()'), 'Bridge must expose getAppIcon');
+  assert.ok(mainAct.includes('public void setAppIcon(String id)'), 'Bridge must expose setAppIcon');
+  assert.ok(mainAct.includes('setComponentEnabledSetting'), 'setAppIcon must toggle components via PackageManager');
+  assert.ok(mainAct.includes('DONT_KILL_APP'), 'Component toggling must not kill the running app');
+  assert.ok(mainAct.includes('public void setTextZoom(int percent)'), 'Bridge must expose setTextZoom for the text-size setting');
+  assert.ok(mainAct.includes('ALT_ICON_COUNT = 32'), 'Bridge icon-id validation must cover alt1..alt32');
+  assert.ok(mainAct.includes('Integer.parseInt'), 'Bridge must parse two-digit alt ids (alt10..alt32)');
+});
+
+runTest('Advanced Settings: all 32 icons ship as identical base64 text that decodes to a 192x192 PNG', () => {
+  const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (let i = 1; i <= 32; i++) {
+    const webPath = path.join(rootDir, 'icons', `icon-alt${i}.b64`);
+    const srcPath = path.join(rootDir, 'android', 'app', 'icon-src', `alt${i}.b64`);
+    assert.ok(fs.existsSync(webPath), `icons/icon-alt${i}.b64 preview source must exist`);
+    assert.ok(fs.existsSync(srcPath), `android/app/icon-src/alt${i}.b64 build source must exist`);
+    const webText = fs.readFileSync(webPath, 'utf8');
+    const srcText = fs.readFileSync(srcPath, 'utf8');
+    assert.strictEqual(webText, srcText, `icon-alt${i}.b64 copies must be identical in icons/ and icon-src/`);
+    const png = Buffer.from(webText.replace(/\s+/g, ''), 'base64');
+    assert.ok(png.length > 5000, `alt${i} decoded PNG must be non-trivial in size`);
+    assert.ok(png.subarray(0, 8).equals(PNG_SIGNATURE), `alt${i} decoded data must be a real PNG`);
+    assert.strictEqual(png.readUInt32BE(16), 192, `alt${i} PNG width must be 192`);
+    assert.strictEqual(png.readUInt32BE(20), 192, `alt${i} PNG height must be 192`);
+  }
+});
+
+runTest('Advanced Settings: build.gradle decodes icon-src at build time and no physical alt PNGs remain in res', () => {
+  const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
+  assert.ok(gradle.includes('decodeLauncherIcons'), 'build.gradle must register the decodeLauncherIcons task');
+  assert.ok(gradle.includes("icon-src"), 'build.gradle must read icon sources from icon-src/');
+  assert.ok(gradle.includes('generated/launcherIcons/res'), 'build.gradle must generate resources under build/generated/launcherIcons/res');
+  assert.ok(gradle.includes('mipmap-xxxhdpi'), 'build.gradle must emit the icons as mipmap-xxxhdpi resources');
+  const resDir = path.join(rootDir, 'android', 'app', 'src', 'main', 'res');
+  const leftovers = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/ic_launcher_alt\d+\.png/.test(entry.name)) leftovers.push(full);
+    }
+  };
+  walk(resDir);
+  assert.deepStrictEqual(leftovers, [], 'No physical ic_launcher_alt*.png may remain under src/main/res (icons are generated at build time)');
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  for (let i = 1; i <= 32; i++) {
+    assert.ok(appJs.includes(`id: 'alt${i}'`), `APP_ICON_CHOICES must include alt${i}`);
+    assert.ok(appJs.includes(`icons/icon-alt${i}.b64`), `APP_ICON_CHOICES must load the alt${i} preview from its .b64 file`);
+  }
+  assert.ok(appJs.includes('data:image/png;base64,'), 'Icon picker must render previews via data: URLs');
+});
+
+runTest('Advanced Settings: playPronunciation honors the saved TTS voice and rate', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(appJs.includes('ttsVoiceURI'), 'app.js must read the saved ttsVoiceURI setting');
+  assert.ok(appJs.includes('ttsRate'), 'app.js must read the saved ttsRate setting');
+  const srsJs = fs.readFileSync(path.join(rootDir, 'js', 'srs.js'), 'utf8');
+  assert.ok(srsJs.includes("textSize: 'normal'") && srsJs.includes('ttsVoiceURI') && srsJs.includes('appIcon'), 'srs.js settings defaults must include the Advanced Settings keys');
 });
 
 // ----------------------------------------------------
