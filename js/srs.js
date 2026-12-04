@@ -65,6 +65,156 @@ export function scorePlacementLevel(correctCount, totalCount) {
   return 'partial';
 }
 
+// ---- Lesson chunking, confusable distractors & free-practice helpers (v1.5.0) ----
+// Pure functions (unit-testable), following the Placement Test helper pattern
+// above. Lessons are a PRESENTATION grouping only: a level's 100 words are
+// shown as 10 lessons of 10 in their existing order — no stored progress is
+// renamed or restructured; lesson progress is derived live from SRS records.
+
+export const LESSON_SIZE = 10;
+export const LESSONS_PER_LEVEL = 10;
+export const FREE_PRACTICE_SESSION_SIZE = 15;
+
+/** Split a level's words (in their existing order) into lessons of `lessonSize`. */
+export function getLessonsForLevel(levelWords, lessonSize = LESSON_SIZE) {
+  const words = Array.isArray(levelWords) ? levelWords : [];
+  const size = Math.max(1, parseInt(lessonSize, 10) || LESSON_SIZE);
+  const lessons = [];
+  for (let i = 0; i < words.length; i += size) {
+    lessons.push(words.slice(i, i + size));
+  }
+  return lessons;
+}
+
+/** A word counts as learned once it has any SRS record beyond the NEW state
+ *  (Placement Test / library tick / any FSRS review all qualify). */
+export function isWordLearnedRecord(record) {
+  return !!record && !!record.state && record.state !== MasteryState.NEW;
+}
+
+/** Derived progress of one lesson: { learned, total, complete }. */
+export function getLessonProgress(lessonWords, records) {
+  const words = Array.isArray(lessonWords) ? lessonWords : [];
+  const learned = words.filter(w => isWordLearnedRecord(records ? records[w.id] : null)).length;
+  return {
+    learned,
+    total: words.length,
+    complete: words.length > 0 && learned === words.length
+  };
+}
+
+/** All words of `vocabList` that are already learned (practice-hub pool). */
+export function getLearnedWords(vocabList, records) {
+  return (Array.isArray(vocabList) ? vocabList : [])
+    .filter(w => isWordLearnedRecord(records ? records[w.id] : null));
+}
+
+function fisherYatesCopy(arr, rng) {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// Arabic harakat/tashkeel + tatweel — stripped only for written-form length
+// comparison in the distractor generator (display strings are never altered).
+const ARABIC_MARKS_RE = /[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g;
+export function stripArabicMarks(s) {
+  return (s || '').replace(ARABIC_MARKS_RE, '');
+}
+
+/**
+ * Pick `count` confusable distractor words for `targetWord` from `vocabList`.
+ * Preference order: same root family → similar written form (cleaned lemma
+ * length within 1) → same level → same part of speech → random fallback.
+ * A candidate is never the target itself, and never shares the target's
+ * Bengali meaning or Arabic lemma (so the correct answer can never appear
+ * twice among the displayed options); candidates are also de-duplicated
+ * against each other on both fields. Returns word objects (possibly fewer
+ * than `count` only when the vocabulary itself is too small).
+ */
+export function pickDistractorWords(targetWord, vocabList, count = 3, rng = Math.random) {
+  if (!targetWord || !Array.isArray(vocabList) || vocabList.length === 0) return [];
+  const want = Math.max(0, parseInt(count, 10) || 0);
+  if (want === 0) return [];
+  const targetMeaning = (targetWord.primary_meaning_bn || '').trim();
+  const targetLemma = (targetWord.lemma_ar || '').trim();
+  const targetLen = stripArabicMarks(targetWord.lemma_ar || '').length;
+
+  const usedIds = new Set([targetWord.id]);
+  const usedMeanings = new Set(targetMeaning ? [targetMeaning] : []);
+  const usedLemmas = new Set(targetLemma ? [targetLemma] : []);
+  const isFree = (w) => {
+    if (!w || usedIds.has(w.id)) return false;
+    const m = (w.primary_meaning_bn || '').trim();
+    const l = (w.lemma_ar || '').trim();
+    if (m && usedMeanings.has(m)) return false;
+    if (l && usedLemmas.has(l)) return false;
+    return true;
+  };
+
+  const out = [];
+  const takeFrom = (pool) => {
+    if (out.length >= want) return;
+    for (const w of fisherYatesCopy(pool, rng)) {
+      if (out.length >= want) break;
+      if (!isFree(w)) continue;
+      usedIds.add(w.id);
+      const m = (w.primary_meaning_bn || '').trim();
+      if (m) usedMeanings.add(m);
+      const l = (w.lemma_ar || '').trim();
+      if (l) usedLemmas.add(l);
+      out.push(w);
+    }
+  };
+
+  if (targetWord.root) {
+    takeFrom(vocabList.filter(w => w.root && w.root === targetWord.root));
+  }
+  if (out.length < want && targetLen > 0) {
+    takeFrom(vocabList.filter(w => Math.abs(stripArabicMarks(w.lemma_ar || '').length - targetLen) <= 1));
+  }
+  if (out.length < want) {
+    takeFrom(vocabList.filter(w => w.level === targetWord.level));
+  }
+  if (out.length < want && targetWord.pos) {
+    takeFrom(vocabList.filter(w => w.pos === targetWord.pos));
+  }
+  if (out.length < want) {
+    takeFrom(vocabList);
+  }
+  return out;
+}
+
+/**
+ * Order a free-practice pool WITHOUT mutating anything (records are only
+ * read). mode 'weak': most lapses (wrong_count) first, then lowest memory
+ * stability (raw `stability`, falling back to the legacy `interval` for
+ * pre-FSRS records — read-only, no lazy migration is written back).
+ * mode 'random': shuffled copy.
+ */
+export function orderPracticeWords(words, records, mode = 'random', rng = Math.random) {
+  const list = Array.isArray(words) ? [...words] : [];
+  if (mode === 'weak') {
+    const keyOf = (w) => {
+      const r = records ? records[w.id] : null;
+      if (!r) return { lapses: 0, stability: Number.POSITIVE_INFINITY };
+      const stability = (r.stability > 0) ? r.stability : (r.interval || 0);
+      return { lapses: r.wrong_count || 0, stability };
+    };
+    list.sort((a, b) => {
+      const ka = keyOf(a);
+      const kb = keyOf(b);
+      if (kb.lapses !== ka.lapses) return kb.lapses - ka.lapses;
+      return ka.stability - kb.stability;
+    });
+    return list;
+  }
+  return fisherYatesCopy(list, rng);
+}
+
 // ---- FSRS-5 scheduler (v1.3.0) ----
 // The interval math in rateWord() is FSRS-5 (Free Spaced Repetition
 // Scheduler, open-spaced-repetition) with the standard default weights.

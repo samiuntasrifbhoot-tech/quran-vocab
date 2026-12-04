@@ -699,6 +699,15 @@
       </div>
 
       <div class="practice-options-list" style="padding-bottom:28px;">
+        <!-- Option -1: Free Practice Hub (learned words only, no FSRS effect) -->
+        <div class="practice-choice-card" onclick="app.openLearnedPracticeModal()" style="border:1px solid var(--gold);">
+          <div class="practice-choice-icon" style="background:#fef3c7; color:#b45309;">🎯</div>
+          <div class="practice-choice-info">
+            <div class="practice-choice-title">পুরনো শব্দের প্র্যাকটিস (Learned Words Practice)</div>
+            <div class="practice-choice-desc">ইতিমধ্যে শেখা শব্দগুলো মিশ্র প্রশ্নে (অর্থ, ফ্ল্যাশকার্ড, শব্দ বানানো) মুক্তভাবে ঝালাই করুন — এতে আপনার রিভিউ সময়সূচি বদলাবে না।</div>
+          </div>
+        </div>
+
         <!-- Option 0: Flashcard Practice (Only learned words) -->
         <div class="practice-choice-card" onclick="app.startFlashcardSession()">
           <div class="practice-choice-icon" style="background:#fef3c7; color:#b45309;">🗂️</div>
@@ -750,6 +759,53 @@
           <div class="practice-choice-info">
             <div class="practice-choice-title">কুরআন আয়াত প্রেক্ষাপট (Quran Context)</div>
             <div class="practice-choice-desc">কুরআনের পূর্ণাঙ্গ আয়াতে শব্দটির অবস্থান ও প্রয়োগ পরীক্ষা করুন।</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LEVEL LESSONS (v1.5.0) ================= -->
+  <div class="modal-overlay" id="level-lessons-modal">
+    <div class="modal-sheet">
+      <div class="sheet-drag-handle-bar" aria-hidden="true"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="font-size:16px; font-weight:800;" id="level-lessons-title">লেসনসমূহ</div>
+        <button class="icon-btn" onclick="app.closeModal('level-lessons-modal')">✕</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        প্রতিটি লেসনে মাত্র ১০টি শব্দ — ছোট ছোট ধাপে শিখুন, শেষে ছোট্ট যাচাই।
+      </div>
+      <div class="practice-options-list" id="level-lessons-list" style="padding-bottom:28px;">
+        <!-- Populated by app.openLevelLessons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LEARNED WORDS FREE PRACTICE (v1.5.0) ================= -->
+  <div class="modal-overlay" id="learned-practice-modal">
+    <div class="modal-sheet">
+      <div class="sheet-drag-handle-bar" aria-hidden="true"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="font-size:16px; font-weight:800;">🎯 পুরনো শব্দের প্র্যাকটিস</div>
+        <button class="icon-btn" onclick="app.closeModal('learned-practice-modal')">✕</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;" id="learned-practice-count">
+        শুধু ইতিমধ্যে শেখা শব্দগুলো আসবে। এই প্র্যাকটিসে আপনার রিভিউ সময়সূচি (FSRS) বদলাবে না।
+      </div>
+      <div class="practice-options-list" style="padding-bottom:28px;">
+        <div class="practice-choice-card" onclick="app.startLearnedPractice('random')">
+          <div class="practice-choice-icon" style="background:#eff6ff; color:#2563eb;">🔀</div>
+          <div class="practice-choice-info">
+            <div class="practice-choice-title">এলোমেলো (Random Mix)</div>
+            <div class="practice-choice-desc">শেখা শব্দগুলো এলোমেলোভাবে মিশিয়ে ১৫টি প্রশ্ন — অর্থ, ফ্ল্যাশকার্ড ও শব্দ বানানো।</div>
+          </div>
+        </div>
+        <div class="practice-choice-card" onclick="app.startLearnedPractice('weak')">
+          <div class="practice-choice-icon" style="background:#fef2f2; color:#dc2626;">💪</div>
+          <div class="practice-choice-info">
+            <div class="practice-choice-title">দুর্বল শব্দ আগে (Weakest First)</div>
+            <div class="practice-choice-desc">যেসব শব্দে সবচেয়ে বেশি ভুল হয়েছে এবং মনে থাকা সবচেয়ে দুর্বল — সেগুলো আগে আসবে।</div>
           </div>
         </div>
       </div>

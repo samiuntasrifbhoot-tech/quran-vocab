@@ -341,7 +341,7 @@ global.localStorage = {
   clear() { this._data = {}; }
 };
 
-const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability } = await import('../js/srs.js');
+const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability, getLessonsForLevel, getLessonProgress, getLearnedWords, pickDistractorWords, orderPracticeWords, LESSON_SIZE } = await import('../js/srs.js');
 
 runTest('Scenario 1: Completing a normal review must NOT advance curriculum day', () => {
   const srs = new SRSEngine();
@@ -687,11 +687,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.4.1 (versionCode 8)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.5.0 (versionCode 10)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 8'), 'versionCode must be 8');
-  assert.ok(gradle.includes('versionName "1.4.1"'), 'versionName must be 1.4.1');
+  assert.ok(gradle.includes('versionCode 10'), 'versionCode must be 10');
+  assert.ok(gradle.includes('versionName "1.5.0"'), 'versionName must be 1.5.0');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 
@@ -703,7 +703,7 @@ console.log('\n📁 14B. Advanced Settings (Icon Changer, Text Size, TTS Voice):
 runTest('Advanced Settings: premium gate constant exists and is unlocked (false)', () => {
   const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
   assert.ok(appJs.includes('PREMIUM_FEATURES_LOCKED = false'), 'PREMIUM_FEATURES_LOCKED must exist and be false for the free release');
-  assert.ok(appJs.includes("APP_VERSION = '1.4.1'"), 'APP_VERSION constant must match build.gradle versionName');
+  assert.ok(appJs.includes("APP_VERSION = '1.5.0'"), 'APP_VERSION constant must match build.gradle versionName');
   assert.ok(appJs.includes('APP_ICON_CHOICES'), 'APP_ICON_CHOICES list must exist');
 });
 
@@ -845,6 +845,149 @@ runTest('index.html bundles local fonts and canvas-confetti with zero CDN reques
   assert.ok(fs.existsSync(path.join(rootDir, 'css', 'fonts.css')), 'css/fonts.css must exist');
   assert.ok(fs.existsSync(path.join(rootDir, 'js', 'confetti.browser.min.js')), 'js/confetti.browser.min.js must exist');
   assert.ok(fs.existsSync(path.join(rootDir, 'android', 'app', 'src', 'main', 'assets', 'fonts')), 'Android assets must include bundled fonts');
+});
+
+// ----------------------------------------------------
+// TEST GROUP 16: v1.5.0 Learning Flow (lessons, confusable distractors, free practice)
+// ----------------------------------------------------
+console.log('\n📁 16. v1.5.0 Learning Flow — Lessons, Distractors, Free Practice:');
+
+runTest('Lesson mapping: every level yields exactly 10 lessons x 10 words in existing order', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  assert.strictEqual(vocab.length, 2000, 'vocabulary must hold 2000 words');
+  for (let lvl = 1; lvl <= 20; lvl++) {
+    const levelWords = vocab.filter(w => w.level === lvl);
+    assert.strictEqual(levelWords.length, 100, `level ${lvl} must hold 100 words`);
+    const lessons = getLessonsForLevel(levelWords);
+    assert.strictEqual(lessons.length, 10, `level ${lvl} must split into exactly 10 lessons`);
+    lessons.forEach((lesson, i) => {
+      assert.strictEqual(lesson.length, LESSON_SIZE, `level ${lvl} lesson ${i + 1} must hold 10 words`);
+    });
+    const flat = lessons.flat().map(w => w.id);
+    assert.deepStrictEqual(flat, levelWords.map(w => w.id), `level ${lvl} lessons must preserve the existing word order`);
+  }
+});
+
+runTest('Lesson progress: all-known lesson reports complete; partial counts correctly; NEW record does not count', () => {
+  const lessonWords = Array.from({ length: 10 }, (_, i) => ({ id: `QCV-T${i}` }));
+  const records = {};
+  lessonWords.forEach(w => { records[w.id] = { word_id: w.id, state: 'MASTERED' }; });
+  let p = getLessonProgress(lessonWords, records);
+  assert.strictEqual(p.learned, 10);
+  assert.strictEqual(p.complete, true, 'a lesson whose words are all known must report complete');
+
+  delete records['QCV-T7'];
+  delete records['QCV-T8'];
+  delete records['QCV-T9'];
+  records['QCV-T9'] = { word_id: 'QCV-T9', state: 'NEW' };
+  p = getLessonProgress(lessonWords, records);
+  assert.strictEqual(p.learned, 7, 'only non-NEW records count as learned');
+  assert.strictEqual(p.complete, false);
+});
+
+runTest('Distractor generator prefers same-root words when available', () => {
+  const mk = (id, root, meaning, lemma) => ({ id, root, primary_meaning_bn: meaning, lemma_ar: lemma, level: 1, pos: 'noun' });
+  const vocab = [
+    mk('T', 'ق و ل', 'বলা', 'قَالَ'),
+    mk('R1', 'ق و ل', 'কথা', 'قَوْل'),
+    mk('R2', 'ق و ل', 'বক্তা', 'قَائِل'),
+    mk('R3', 'ق و ل', 'উক্তি', 'مَقَال'),
+    mk('X1', 'ك ت ب', 'বই', 'كِتَاب'),
+    mk('X2', 'ع ل م', 'জ্ঞান', 'عِلْم'),
+    mk('X3', 'س م و', 'আকাশ', 'سَمَاء')
+  ];
+  const ds = pickDistractorWords(vocab[0], vocab, 3, () => 0);
+  assert.strictEqual(ds.length, 3, 'must return exactly 3 distractors');
+  assert.ok(ds.every(d => d.root === 'ق و ل'), 'all 3 distractors must come from the same root family when 3+ exist');
+});
+
+runTest('Distractor generator never duplicates the answer and always returns 3 distractors (real vocab)', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  for (const idx of [0, 137, 555, 999, 1500, 1999]) {
+    const target = vocab[idx];
+    const ds = pickDistractorWords(target, vocab, 3);
+    assert.strictEqual(ds.length, 3, `target ${target.id} must get exactly 3 distractors`);
+    assert.ok(ds.every(d => d.id !== target.id), 'a distractor must never be the target word itself');
+    assert.ok(ds.every(d => (d.primary_meaning_bn || '').trim() !== (target.primary_meaning_bn || '').trim()),
+      'no distractor may share the target Bengali meaning (answer text must appear exactly once)');
+    assert.ok(ds.every(d => (d.lemma_ar || '').trim() !== (target.lemma_ar || '').trim()),
+      'no distractor may share the target Arabic lemma');
+    const ids = new Set(ds.map(d => d.id));
+    assert.strictEqual(ids.size, 3, 'distractors must be distinct words');
+  }
+});
+
+runTest('Distractor generator degrades gracefully on a tiny vocabulary', () => {
+  const mk = (id, root, meaning, lemma) => ({ id, root, primary_meaning_bn: meaning, lemma_ar: lemma, level: 1, pos: 'noun' });
+  const tiny = [mk('A', '', 'এক', 'أ'), mk('B', '', 'দুই', 'ب')];
+  const ds = pickDistractorWords(tiny[0], tiny, 3);
+  assert.strictEqual(ds.length, 1, 'only one other word exists, so exactly one distractor is possible');
+  assert.strictEqual(ds[0].id, 'B');
+});
+
+runTest('Practice eligibility: only learned words are served (getLearnedWords + engine pool agree)', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  const sample = vocab.slice(0, 12);
+  global.localStorage.clear(); // isolate from records persisted by earlier groups
+  const srs = new SRSEngine();
+  srs.vocabulary = sample;
+  srs.markWordKnown(sample[0].id);            // ticked known
+  srs.getRecord(sample[1].id);                // creates a NEW record only
+  srs.rateWord(sample[2].id, 2);              // reviewed -> learned
+  // sample[3..11] untouched: no record at all
+
+  const eligible = getLearnedWords(sample, srs.records).map(w => w.id);
+  assert.deepStrictEqual(eligible.sort(), [sample[0].id, sample[2].id].sort(),
+    'only the ticked and the reviewed word may be eligible for practice');
+  const enginePool = srs.getActiveLearnedWords(sample).map(w => w.id);
+  assert.deepStrictEqual(enginePool.sort(), eligible.sort(), 'engine pool and pure helper must agree');
+});
+
+runTest('Practice ordering: weakest first (most lapses, then lowest stability) and ordering never mutates records', () => {
+  const words = [{ id: 'W1' }, { id: 'W2' }, { id: 'W3' }, { id: 'W4' }];
+  const records = {
+    W1: { word_id: 'W1', state: 'FAMILIAR', wrong_count: 1, stability: 30, due_at: '2030-01-01T00:00:00.000Z' },
+    W2: { word_id: 'W2', state: 'LEARNING', wrong_count: 5, stability: 2, due_at: '2030-01-02T00:00:00.000Z' },
+    W3: { word_id: 'W3', state: 'LEARNING', wrong_count: 5, stability: 9, due_at: '2030-01-03T00:00:00.000Z' },
+    W4: { word_id: 'W4', state: 'STRONG', wrong_count: 0, stability: 90, due_at: '2030-01-04T00:00:00.000Z' }
+  };
+  const before = JSON.stringify(records);
+  const ordered = orderPracticeWords(words, records, 'weak').map(w => w.id);
+  assert.deepStrictEqual(ordered, ['W2', 'W3', 'W1', 'W4'],
+    'most lapses first; ties broken by lowest stability; fewest lapses last');
+  assert.strictEqual(JSON.stringify(records), before, 'ordering must not mutate any FSRS record');
+
+  const shuffled = orderPracticeWords(words, records, 'random', () => 0.42);
+  assert.strictEqual(shuffled.length, 4);
+  assert.deepStrictEqual([...shuffled.map(w => w.id)].sort(), ['W1', 'W2', 'W3', 'W4']);
+  assert.strictEqual(JSON.stringify(records), before, 'random ordering must not mutate records either');
+});
+
+runTest('Free practice never changes FSRS due/stability: the practice handlers skip rateWord while _freePractice is set', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  // Every rating call site reachable from a practice question must be guarded.
+  assert.ok(appJs.includes('if (this._freePractice)'), 'app.js must branch on _freePractice in answer handlers');
+  assert.ok(appJs.includes('this._practiceMissed.set'), 'missed words must be collected for the session-end recap');
+  assert.ok(appJs.includes('startMissedPractice'), 'the recap must offer a missed-words re-run');
+  assert.ok(appJs.includes('sessionType = \'free_practice\''), 'practice hub must run as its own session type');
+  // The guard must appear in each of the four answer paths.
+  const guardCount = (appJs.match(/_freePractice/g) || []).length;
+  assert.ok(guardCount >= 10, `_freePractice must guard all answer handlers (found ${guardCount} references)`);
+});
+
+runTest('v1.5.0 UI wiring: lesson + practice modals exist and app exposes the new entry points', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="level-lessons-modal"'), 'index.html must define the level lessons modal');
+  assert.ok(html.includes('id="learned-practice-modal"'), 'index.html must define the learned-practice modal');
+  assert.ok(html.includes('app.openLearnedPracticeModal()'), 'practice hub entry must be reachable from the practice modal');
+  assert.ok(html.includes("app.startLearnedPractice('random')") && html.includes("app.startLearnedPractice('weak')"),
+    'both ordering choices (random / weakest first) must be offered');
+  for (const fn of ['openLevelLessons', 'startLessonSession', 'startLearnedPractice', 'startMissedPractice', 'buildPracticeQueue']) {
+    assert.ok(appJs.includes(`${fn}(`), `app.js must implement ${fn}`);
+  }
+  assert.ok(appJs.includes('pickDistractorWords(targetWord, this.vocab, 3)'),
+    'generateQuizOptions must use the confusable distractor generator');
 });
 
 console.log('\n====================================================');
