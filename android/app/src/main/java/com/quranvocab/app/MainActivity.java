@@ -2,9 +2,12 @@ package com.quranvocab.app;
 
 import android.annotation.SuppressLint;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -248,6 +251,95 @@ public class MainActivity extends AppCompatActivity {
             String safeName = sanitizeFileName((filename != null && !filename.trim().isEmpty()) ? filename : fallbackName);
             String saved = writeBackupToDownloads(safeName, jsonContent.getBytes(StandardCharsets.UTF_8));
             return saved != null ? saved : "";
+        }
+
+        // ---- Advanced Settings: launcher icon changer ----
+        // Icon ids: "default" (MainActivity itself) and "alt1".."alt32"
+        // (the .IconAlt1..32 activity-aliases declared in the manifest).
+
+        @JavascriptInterface
+        public String getAppIcon() {
+            SharedPreferences prefs = getSharedPreferences(ICON_PREFS_NAME, MODE_PRIVATE);
+            String id = prefs.getString(ICON_PREF_KEY, "default");
+            return (id != null && iconComponentFor(id) != null) ? id : "default";
+        }
+
+        @JavascriptInterface
+        public void setAppIcon(String id) {
+            final String targetId = (id != null && iconComponentFor(id) != null) ? id : "default";
+            getSharedPreferences(ICON_PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putString(ICON_PREF_KEY, targetId)
+                    .apply();
+            runOnUiThread(() -> applyAppIconSelection(targetId));
+        }
+
+        // ---- Advanced Settings: app-wide text zoom (WebView text scaling) ----
+
+        @JavascriptInterface
+        public void setTextZoom(int percent) {
+            final int zoom = Math.max(50, Math.min(200, percent));
+            runOnUiThread(() -> {
+                if (webView != null) {
+                    webView.getSettings().setTextZoom(zoom);
+                }
+            });
+        }
+    }
+
+    private static final String ICON_PREFS_NAME = "quran_vocab_prefs";
+    private static final String ICON_PREF_KEY = "app_icon";
+    private static final int ALT_ICON_COUNT = 32;
+    private static final String[] ICON_IDS = buildIconIds();
+
+    private static String[] buildIconIds() {
+        String[] ids = new String[ALT_ICON_COUNT + 1];
+        ids[0] = "default";
+        for (int i = 1; i <= ALT_ICON_COUNT; i++) {
+            ids[i] = "alt" + i;
+        }
+        return ids;
+    }
+
+    /** Maps an icon id to its launcher component class name (null if unknown). */
+    private String iconComponentFor(String id) {
+        if (id == null) return null;
+        if ("default".equals(id)) return getPackageName() + ".MainActivity";
+        if (id.startsWith("alt")) {
+            try {
+                int n = Integer.parseInt(id.substring(3));
+                if (n >= 1 && n <= ALT_ICON_COUNT) {
+                    return getPackageName() + ".IconAlt" + n;
+                }
+            } catch (NumberFormatException ignored) {
+                // Not a numeric alt id — fall through to null.
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Enables exactly the chosen launcher component and disables all others,
+     * so the home screen shows a single app icon with the selected artwork.
+     */
+    private void applyAppIconSelection(String targetId) {
+        try {
+            PackageManager pm = getPackageManager();
+            String targetComponent = iconComponentFor(targetId);
+            for (String id : ICON_IDS) {
+                String component = iconComponentFor(id);
+                if (component == null) continue;
+                int state = component.equals(targetComponent)
+                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                pm.setComponentEnabledSetting(
+                        new ComponentName(getPackageName(), component),
+                        state,
+                        PackageManager.DONT_KILL_APP
+                );
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 

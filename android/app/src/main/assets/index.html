@@ -857,6 +857,50 @@
         <button class="pill-btn" style="width:100%; border:1px solid var(--border); font-size:13px; padding:11px;" onclick="app.closeModal('settings-modal'); app.startPlacementTest()">🎯 যাচাই টেস্ট দিন</button>
       </div>
 
+      <!-- Advanced Settings (v1.4.0): icon changer, text size, TTS voice/speed, theme.
+           Free & unlocked while PREMIUM_FEATURES_LOCKED is false in js/app.js. -->
+      <div class="card-section" id="advanced-settings-section" style="background:var(--surface-alt); border:1px solid var(--gold-border);">
+        <div class="section-title" style="color:var(--gold);">⚙️ অ্যাডভান্স সেটিংস</div>
+
+        <div id="advanced-settings-locked" style="display:none;">
+          <p style="font-size:12px; color:var(--text-secondary); line-height:1.5;">🔒 এই ফিচারগুলো প্রিমিয়াম সংস্করণে পাওয়া যাবে।</p>
+        </div>
+
+        <div id="advanced-settings-content">
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">অ্যাপ আইকন</div>
+          <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">পছন্দের আইকনটি বেছে নিন — হোম স্ক্রিনে অ্যাপের আইকন বদলে যাবে। আইকন বদলাতে কয়েক সেকেন্ড লাগতে পারে।</p>
+          <div class="icon-picker-grid" id="app-icon-options"></div>
+          <p id="app-icon-web-note" style="display:none; font-size:11px; color:var(--warning); margin-top:8px;">ℹ️ আইকন বদলের সুবিধাটি Android অ্যাপে কাজ করে; ওয়েব সংস্করণে শুধু পছন্দটি সংরক্ষিত থাকে।</p>
+
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin:16px 0 6px 0;">টেক্সটের আকার</div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+            <button class="pill-btn text-size-opt-btn" data-size="normal" onclick="app.setTextSize('normal')">স্বাভাবিক</button>
+            <button class="pill-btn text-size-opt-btn" data-size="large" onclick="app.setTextSize('large')">বড়</button>
+            <button class="pill-btn text-size-opt-btn" data-size="xlarge" onclick="app.setTextSize('xlarge')">আরো বড়</button>
+          </div>
+
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin:16px 0 6px 0;">উচ্চারণের কণ্ঠ</div>
+          <select id="tts-voice-select" onchange="app.setTTSVoice(this.value)" style="width:100%; padding:10px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface); color:var(--text-primary); font-size:13px; margin-bottom:6px;"></select>
+          <p id="tts-voice-hint" style="font-size:11px; color:var(--text-muted); margin-bottom:8px;"></p>
+          <button class="pill-btn" style="width:100%; border:1px solid var(--border); font-size:12px; background:var(--surface);" onclick="app.testTTSVoice()">🔊 কণ্ঠ পরীক্ষা করুন</button>
+
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin:16px 0 6px 0;">উচ্চারণের গতি</div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+            <button class="pill-btn tts-rate-opt-btn" data-rate="0.8" onclick="app.setTTSRate(0.8)">ধীর</button>
+            <button class="pill-btn tts-rate-opt-btn" data-rate="1" onclick="app.setTTSRate(1)">স্বাভাবিক</button>
+            <button class="pill-btn tts-rate-opt-btn" data-rate="1.15" onclick="app.setTTSRate(1.15)">দ্রুত</button>
+          </div>
+
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin:16px 0 6px 0;">থিম</div>
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+            <button class="pill-btn theme-opt-btn" data-theme="light" onclick="app.setThemeMode(false)">☀️ লাইট</button>
+            <button class="pill-btn theme-opt-btn" data-theme="dark" onclick="app.setThemeMode(true)">🌙 ডার্ক</button>
+          </div>
+
+          <p style="font-size:11px; color:var(--text-muted); margin-top:16px;">সম্পর্কে: কুরআনিক শব্দকোষ — অ্যাপ সংস্করণ <span id="app-version-label">1.4.0</span></p>
+        </div>
+      </div>
+
       <div class="card-section">
         <div class="section-title">ডেটা ব্যাকআপ ও রিস্টোর</div>
         <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">আপনার শিখন অগ্রগতি সুরক্ষিত রাখতে ব্যাকআপ ফাইল ডাউনলোড করুন অথবা অন্য ডিভাইস থেকে রিস্টোর করুন।</p>

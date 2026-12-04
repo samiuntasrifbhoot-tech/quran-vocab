@@ -178,7 +178,12 @@ export class SRSEngine {
       audioEnabled: true,
       darkMode: false,
       transliteration: true,
-      onboardingComplete: false
+      onboardingComplete: false,
+      // Advanced Settings (v1.4.0)
+      textSize: 'normal', // 'normal', 'large', 'xlarge' — app-wide text size
+      ttsVoiceURI: '', // chosen speechSynthesis voiceURI ('' = automatic Arabic voice)
+      ttsRate: 1.0, // pronunciation speed: 0.8 slow, 1.0 normal, 1.15 fast
+      appIcon: 'default' // launcher icon id: 'default', 'alt1'..'alt8'
     };
     // Synchronous immediate load from LocalStorage
     this.loadFromLocalStorage();

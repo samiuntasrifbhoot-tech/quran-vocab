@@ -52,7 +52,8 @@ const itemsToCopy = [
   'css',
   'fonts',
   'js',
-  'data'
+  'data',
+  'icons'
 ];
 
 for (const item of itemsToCopy) {
