@@ -260,12 +260,13 @@ runTest('Web and Android asset files and required SRS methods are identical', ()
 // TEST GROUP 8: Backend Request Validation & Rate Limiting
 // ----------------------------------------------------
 console.log('\n📁 8. Backend Security & Validation:');
-runTest('server.js enforces 64kb limit and contains CORS allowlist and rate limiting', () => {
+runTest('server.js enforces 64kb limit and contains CORS allowlist', () => {
   const serverCode = fs.readFileSync(path.join(rootDir, 'server.js'), 'utf8');
   assert.ok(serverCode.includes("express.json({ limit: '64kb' })"), 'Must enforce 64kb payload limit');
   assert.ok(serverCode.includes('allowedOriginPatterns'), 'Must define explicit CORS allowed origin patterns');
-  assert.ok(serverCode.includes('tutorRateLimiter'), 'Must attach rate limiter on tutor endpoint');
-  assert.ok(serverCode.includes('validateTutorRequest'), 'Must attach request validator on tutor endpoint');
+  // v1.5.1: the dev server no longer hosts a tutor endpoint (the app calls
+  // the free Gemini API directly), so the old tutor rate-limiter/validator
+  // assertions were removed together with the endpoint itself.
 });
 
 // ----------------------------------------------------
@@ -281,50 +282,133 @@ runTest('AndroidManifest.xml and network_security_config.xml disallow cleartext 
 });
 
 // ----------------------------------------------------
-// TEST GROUP 10: Server API Live Endpoint Verification
 // ----------------------------------------------------
-console.log('\n📁 10. Live Server Endpoint & Fallback Response:');
-await runAsyncTest('POST /api/tutor returns valid grounded response within payload limits', async () => {
-  return new Promise((resolve, reject) => {
-    const postData = JSON.stringify({
-      word_id: 'QCV-0001',
-      lemma_ar: 'وَـ',
-      root: '',
-      pos: 'CONJ',
-      word_type: 'conjunction',
-      meaning_bn: 'এবং, আর',
-      meaning_en: 'and'
-    });
+// TEST GROUP 10: AI Tutor — Free Gemini API (mocked, no live calls)
+// ----------------------------------------------------
+// REWRITTEN in v1.5.1: this group previously held a LIVE test that POSTed
+// to the old dev-server tutor endpoint on 127.0.0.1:3000 and failed
+// whenever no dev server was running. That endpoint is GONE BY DESIGN —
+// the shipped app now calls the free Google Gemini API directly with the
+// learner's own key (js/tutor.js) — so the live test was replaced with
+// mocked tests of the new client. No test in this suite makes a live
+// network call; the standing "only the tutor live-server test may fail"
+// baseline is retired together with the endpoint.
+console.log('\n📁 10. AI Tutor — Free Gemini API (Mocked):');
 
-    const req = http.request({
-      hostname: '127.0.0.1',
-      port: 3000,
-      path: '/api/tutor',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      }
-    }, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        try {
-          assert.strictEqual(res.statusCode, 200, `Expected status 200, got ${res.statusCode}`);
-          const json = JSON.parse(data);
-          assert.strictEqual(json.success, true, 'Response must indicate success: true');
-          assert.ok(json.explanation && json.explanation.length > 50, 'Must include grounded explanation');
-          resolve();
-        } catch (e) {
-          reject(e);
-        }
-      });
-    });
+// js/tutor.js reads localStorage at call time — install the mock first.
+global.localStorage = {
+  _data: {},
+  getItem(k) { return this._data[k] || null; },
+  setItem(k, v) { this._data[k] = String(v); },
+  removeItem(k) { delete this._data[k]; },
+  clear() { this._data = {}; }
+};
 
-    req.on('error', err => reject(err));
-    req.write(postData);
-    req.end();
+const { GEMINI_TUTOR_MODEL, GEMINI_TUTOR_URL, GEMINI_API_KEY_STORAGE_KEY, getGeminiApiKey, saveGeminiApiKey, buildGeminiTutorRequest, parseGeminiTutorResponse, fetchGeminiTutorExplanation } = await import('../js/tutor.js');
+// Built dynamically so this test file itself stays free of the dead path.
+const DEAD_TUTOR_PATH = '/api/' + 'tutor';
+
+runTest('the dead dev-server tutor path appears nowhere in the app or server sources', () => {
+  const files = [
+    'js/app.js', 'js/srs.js', 'js/tutor.js', 'index.html', 'server.js',
+    'android/app/src/main/assets/js/app.js', 'android/app/src/main/assets/js/tutor.js',
+    'android/app/src/main/assets/index.html'
+  ];
+  for (const f of files) {
+    const code = fs.readFileSync(path.join(rootDir, f), 'utf8');
+    assert.ok(!code.includes(DEAD_TUTOR_PATH), `${f} must not reference the removed tutor endpoint`);
+  }
+});
+
+runTest('Gemini API key persists to localStorage under qv_gemini_key', () => {
+  global.localStorage.clear();
+  assert.strictEqual(GEMINI_API_KEY_STORAGE_KEY, 'qv_gemini_key');
+  assert.strictEqual(getGeminiApiKey(), '', 'no key saved initially');
+  saveGeminiApiKey('  dummy-key-123  ');
+  assert.strictEqual(global.localStorage.getItem('qv_gemini_key'), 'dummy-key-123', 'key must be stored trimmed under qv_gemini_key');
+  assert.strictEqual(getGeminiApiKey(), 'dummy-key-123');
+  saveGeminiApiKey('');
+  assert.strictEqual(getGeminiApiKey(), '', 'saving an empty value must clear the key');
+  assert.strictEqual(global.localStorage.getItem('qv_gemini_key'), null);
+});
+
+runTest('Gemini request builder produces the generateContent URL, model and key header', () => {
+  const { url, options } = buildGeminiTutorRequest('dummy-key-123', {
+    lemma_ar: 'كِتَاب', root: 'ك ت ب', pos: 'noun', word_type: 'noun',
+    meaning_bn: 'কিতাব', meaning_en: 'book',
+    user_question: 'সহজ ভাষায় বুঝিয়ে বলুন'
   });
+  assert.strictEqual(GEMINI_TUTOR_MODEL, 'gemini-2.5-flash-lite');
+  assert.strictEqual(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent');
+  assert.strictEqual(GEMINI_TUTOR_URL, url);
+  assert.strictEqual(options.method, 'POST');
+  assert.strictEqual(options.headers['x-goog-api-key'], 'dummy-key-123', 'the key must travel in the x-goog-api-key header');
+  assert.ok(!url.includes('dummy-key'), 'the API key must never be placed in the URL');
+  const body = JSON.parse(options.body);
+  assert.ok(body.systemInstruction.parts[0].text.includes('Bengali'), 'system instruction must keep the Bengali tutor behaviour');
+  assert.ok(body.systemInstruction.parts[0].text.includes('NEVER invent Quranic verses'), 'grounding rules from the old tutor must be preserved');
+  const prompt = body.contents[0].parts[0].text;
+  assert.ok(prompt.includes('كِتَاب'), 'prompt must carry the word');
+  assert.ok(prompt.includes('কিতাব'), 'prompt must carry the Bengali meaning');
+  assert.ok(prompt.includes('ك ت ب'), 'prompt must carry the root');
+  assert.ok(prompt.includes('সহজ ভাষায় বুঝিয়ে বলুন'), 'prompt must carry the user question');
+});
+
+await runAsyncTest('Gemini tutor call (mocked fetch) parses the reply and classifies failures', async () => {
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব', user_question: 'বুঝিয়ে বলুন' };
+  const okFetch = async (url, options) => {
+    assert.strictEqual(options.headers['x-goog-api-key'], 'dummy-key-123');
+    return {
+      ok: true, status: 200,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: 'কিতাব অর্থ বই।' }, { text: ' মনে রাখুন...' }] } }] })
+    };
+  };
+  const text = await fetchGeminiTutorExplanation('dummy-key-123', payload, okFetch);
+  assert.strictEqual(text, 'কিতাব অর্থ বই। মনে রাখুন...', 'reply parts must be joined and trimmed');
+
+  const quotaFetch = async () => ({ ok: false, status: 429, json: async () => ({}) });
+  await assert.rejects(
+    () => fetchGeminiTutorExplanation('dummy-key-123', payload, quotaFetch),
+    (err) => err.kind === 'api' && err.status === 429,
+    'HTTP 429 must surface as an api-kind error (free limit / key problem)'
+  );
+
+  const badKeyFetch = async () => ({ ok: false, status: 400, json: async () => ({}) });
+  await assert.rejects(
+    () => fetchGeminiTutorExplanation('dummy-key-123', payload, badKeyFetch),
+    (err) => err.kind === 'api',
+    'HTTP 400 must surface as an api-kind error'
+  );
+
+  const deadFetch = async () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(
+    () => fetchGeminiTutorExplanation('dummy-key-123', payload, deadFetch),
+    (err) => err.kind === 'offline',
+    'a network failure must surface as an offline-kind error'
+  );
+
+  assert.strictEqual(parseGeminiTutorResponse({}), '');
+  assert.strictEqual(parseGeminiTutorResponse(null), '');
+  assert.strictEqual(parseGeminiTutorResponse({ candidates: [{ content: { parts: [{ text: '  উত্তর  ' }] } }] }), 'উত্তর');
+});
+
+runTest('Settings exposes the non-premium-locked API key field and the tutor notices', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="gemini-api-key-input"'), 'settings must contain the API key input');
+  assert.ok(html.includes('type="password"'), 'the key input must be password-style');
+  assert.ok(html.includes('Google AI Studio থেকে ফ্রি key পাওয়া যায় — key বসালে AI Tutor চালু হবে'), 'settings must carry the Bengali free-key explanation');
+  // The key card must live in its own section AFTER (outside) the
+  // premium-gated advanced-settings content, so it can never be locked.
+  const gatedIdx = html.indexOf('id="advanced-settings-content"');
+  const keySectionIdx = html.indexOf('id="ai-tutor-key-section"');
+  assert.ok(gatedIdx !== -1 && keySectionIdx > gatedIdx, 'key section must be a separate section after Advanced Settings');
+  assert.ok(html.indexOf('id="gemini-api-key-input"') > keySectionIdx, 'key input must live inside its own section');
+  assert.ok(appJs.includes("from './tutor.js'"), 'app.js must use the Gemini tutor module');
+  assert.ok(appJs.includes('renderTutorNoKeyNotice') && appJs.includes('আগে Advanced Settings-এ ফ্রি API key বসান'), 'no-key state must direct the learner to Settings in Bengali');
+  assert.ok(appJs.includes('আজকের ফ্রি সীমা শেষ'), 'API-error state must use the plain Bengali quota message');
+  assert.ok(appJs.includes('openTutorKeySettings'), 'the tutor notices must offer a jump straight to the key field');
+  assert.ok(appJs.includes('saveGeminiKey') && appJs.includes('refreshGeminiKeyField'), 'settings key field must be wired to storage');
 });
 
 // ----------------------------------------------------
@@ -341,7 +425,7 @@ global.localStorage = {
   clear() { this._data = {}; }
 };
 
-const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability, getLessonsForLevel, getLessonProgress, getLearnedWords, pickDistractorWords, orderPracticeWords, LESSON_SIZE } = await import('../js/srs.js');
+const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability, getLessonsForLevel, getLessonProgress, getLearnedWords, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, isEstablishedRecord, countNewWordsIntroducedOn, DAILY_NEW_WORD_BUDGET, localDateStr, orderPracticeWords, LESSON_SIZE } = await import('../js/srs.js');
 
 runTest('Scenario 1: Completing a normal review must NOT advance curriculum day', () => {
   const srs = new SRSEngine();
@@ -673,10 +757,15 @@ await runAsyncTest('SRS state & settings persist to IndexedDB (offlineStorage) a
   assert.strictEqual(Object.keys(srs3.records).length, 2, 'Imported backup must restore records');
 });
 
-runTest('AI Tutor handles unreachable server gracefully with Bengali server-connection notice', () => {
+runTest('AI Tutor degrades gracefully with plain Bengali notices (no key / offline / API error)', () => {
   const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
-  assert.ok(appJs.includes('renderTutorServerNotice'), 'Must define renderTutorServerNotice helper');
-  assert.ok(appJs.includes('সার্ভার সংযোগ প্রয়োজন'), 'Must display clear Bengali server-connection message');
+  // v1.5.1: the tutor runs on the free Gemini API with the learner's own
+  // key; the old dev-server notice went away with the endpoint it named.
+  assert.ok(appJs.includes('renderTutorErrorNotice'), 'Must route tutor failures through renderTutorErrorNotice');
+  assert.ok(appJs.includes('renderTutorNoKeyNotice'), 'Must define the no-key notice');
+  assert.ok(appJs.includes('renderTutorOfflineNotice'), 'Must define the offline notice');
+  assert.ok(appJs.includes('renderTutorApiErrorNotice'), 'Must define the API-error notice');
+  assert.ok(!appJs.includes('renderTutorServerNotice'), 'The old server-notice helper must be gone with the endpoint');
   assert.ok(!appJs.includes('this.formatMarkdown'), 'Must NOT call non-existent formatMarkdown method');
   assert.ok(appJs.includes('this.renderMarkdown'), 'Must render markdown with renderMarkdown');
 });
@@ -687,11 +776,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.5.0 (versionCode 10)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.5.1 (versionCode 11)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 10'), 'versionCode must be 10');
-  assert.ok(gradle.includes('versionName "1.5.0"'), 'versionName must be 1.5.0');
+  assert.ok(gradle.includes('versionCode 11'), 'versionCode must be 11');
+  assert.ok(gradle.includes('versionName "1.5.1"'), 'versionName must be 1.5.1');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 
@@ -703,7 +792,7 @@ console.log('\n📁 14B. Advanced Settings (Icon Changer, Text Size, TTS Voice):
 runTest('Advanced Settings: premium gate constant exists and is unlocked (false)', () => {
   const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
   assert.ok(appJs.includes('PREMIUM_FEATURES_LOCKED = false'), 'PREMIUM_FEATURES_LOCKED must exist and be false for the free release');
-  assert.ok(appJs.includes("APP_VERSION = '1.5.0'"), 'APP_VERSION constant must match build.gradle versionName');
+  assert.ok(appJs.includes("APP_VERSION = '1.5.1'"), 'APP_VERSION constant must match build.gradle versionName');
   assert.ok(appJs.includes('APP_ICON_CHOICES'), 'APP_ICON_CHOICES list must exist');
 });
 
@@ -988,6 +1077,154 @@ runTest('v1.5.0 UI wiring: lesson + practice modals exist and app exposes the ne
   }
   assert.ok(appJs.includes('pickDistractorWords(targetWord, this.vocab, 3)'),
     'generateQuizOptions must use the confusable distractor generator');
+});
+
+// ----------------------------------------------------
+// TEST GROUP 17: v1.5.1 Daily New-Word Budget & Distractor Difficulty Ramp
+// ----------------------------------------------------
+console.log('\n📁 17. v1.5.1 Daily Budget & Difficulty Ramp:');
+
+runTest('Difficulty selection: NEW/LEARNING words are easy, FAMILIAR+ words are hard', () => {
+  assert.strictEqual(getQuizDifficulty(null), 'easy', 'no record -> easy');
+  assert.strictEqual(getQuizDifficulty({ state: 'NEW' }), 'easy');
+  assert.strictEqual(getQuizDifficulty({ state: 'LEARNING' }), 'easy');
+  assert.strictEqual(getQuizDifficulty({ state: 'FAMILIAR' }), 'hard');
+  assert.strictEqual(getQuizDifficulty({ state: 'STRONG' }), 'hard');
+  assert.strictEqual(getQuizDifficulty({ state: 'MASTERED' }), 'hard');
+  assert.strictEqual(isEstablishedRecord(null), false);
+  assert.strictEqual(isEstablishedRecord({ state: 'LEARNING' }), false);
+  assert.strictEqual(isEstablishedRecord({ state: 'FAMILIAR' }), true);
+});
+
+runTest('Easy distractors: no same-root distractor is chosen even when the family is available', () => {
+  const mk = (id, root, meaning, lemma, level) => ({ id, root, primary_meaning_bn: meaning, lemma_ar: lemma, level, pos: 'noun' });
+  const target = mk('T', 'ق و ل', 'বলা', 'قَالَ', 1); // cleaned lemma length 3
+  const vocab = [
+    target,
+    mk('R1', 'ق و ل', 'কথা', 'قَوْل', 1),        // same root — the hard picker takes these first
+    mk('R2', 'ق و ل', 'বক্তা', 'قَائِل', 1),      // same root
+    mk('L1', 'ك ت ب', 'বই', 'كِتَاب', 1),        // different root, but same level + near length
+    mk('D1', 'غ ف ر', 'ক্ষমা', 'ٱسْتَغْفَرَ', 9), // clearly dissimilar: root, level and form
+    mk('D2', 'ق ب ل', 'ভবিষ্যৎ', 'مُسْتَقْبَل', 9),
+    mk('D3', 'ق ص د', 'অর্থনীতি', 'ٱقْتِصَاد', 8)
+  ];
+  const easy = pickEasyDistractorWords(target, vocab, 3, () => 0);
+  assert.strictEqual(easy.length, 3, 'easy picker must return 3 distractors');
+  assert.ok(easy.every(d => d.root !== 'ق و ل'), 'an easy distractor must never share the target root');
+  assert.deepStrictEqual(easy.map(d => d.id).sort(), ['D1', 'D2', 'D3'],
+    'with clearly-dissimilar words available, all easy options must come from them');
+  assert.ok(easy.every(d => (d.primary_meaning_bn || '').trim() !== 'বলা' && (d.lemma_ar || '').trim() !== 'قَالَ'),
+    'easy options must never duplicate the answer text');
+
+  // The hard picker on the same fixture still prefers the root family —
+  // the ramp is a selection between the two, not a removal of the hard mode.
+  const hard = pickDistractorWords(target, vocab, 3, () => 0);
+  assert.ok(hard.every(d => d.root === 'ق و ل' || d.id === 'L1'), 'hard picker must stay confusable');
+  assert.ok(hard.some(d => d.root === 'ق و ل'), 'hard picker must include same-root words');
+});
+
+runTest('Easy distractors on the real vocabulary never share the target root', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  for (const idx of [0, 137, 555, 999, 1500, 1999]) {
+    const target = vocab[idx];
+    const ds = pickEasyDistractorWords(target, vocab, 3);
+    assert.strictEqual(ds.length, 3, `target ${target.id} must get exactly 3 easy distractors`);
+    assert.ok(ds.every(d => d.id !== target.id), 'a distractor must never be the target itself');
+    if (target.root) {
+      assert.ok(ds.every(d => d.root !== target.root), `easy distractors for ${target.id} must not share its root`);
+    }
+    assert.ok(ds.every(d => (d.primary_meaning_bn || '').trim() !== (target.primary_meaning_bn || '').trim()),
+      'no easy distractor may share the target Bengali meaning');
+    assert.ok(ds.every(d => (d.lemma_ar || '').trim() !== (target.lemma_ar || '').trim()),
+      'no easy distractor may share the target Arabic lemma');
+  }
+});
+
+runTest('Daily budget: a fresh learner is offered exactly 10 new words', () => {
+  global.localStorage.clear(); // isolate from records persisted by earlier groups
+  const srs = new SRSEngine();
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  assert.strictEqual(DAILY_NEW_WORD_BUDGET, 10, 'the daily new-word budget is 10 (one lesson)');
+  const mission = srs.getDailyMission(vocab);
+  assert.strictEqual(mission.newWordsBudget, 10);
+  assert.strictEqual(mission.newWordsIntroducedToday, 0);
+  assert.strictEqual(mission.newWordsRemainingToday, 10);
+  assert.strictEqual(mission.newWords.length, 10, 'the daily mission must cap new words at the budget (was 23)');
+  assert.strictEqual(mission.newWordsDoneToday, false);
+});
+
+runTest('Daily budget: first_seen_date stamps shrink the remaining budget; hand-ticked words do not', () => {
+  global.localStorage.clear();
+  const srs = new SRSEngine();
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  const today = localDateStr();
+
+  // Introduce 4 words through the real rating path — rateWord must stamp them.
+  for (const w of vocab.slice(100, 104)) srs.rateWord(w.id, 2);
+  assert.strictEqual(srs.records[vocab[100].id].first_seen_date, today, 'rateWord must stamp first_seen_date on the first rating');
+  assert.strictEqual(countNewWordsIntroducedOn(srs.records, today), 4);
+
+  const mission = srs.getDailyMission(vocab);
+  assert.strictEqual(mission.newWordsIntroducedToday, 4);
+  assert.strictEqual(mission.newWordsRemainingToday, 6);
+  assert.strictEqual(mission.newWords.length, 6, 'only the remaining budget may be offered as new words');
+  assert.strictEqual(mission.newWordsDoneToday, false);
+
+  // Rating the same word again must not move the stamp or double-count.
+  srs.rateWord(vocab[100].id, 3);
+  assert.strictEqual(srs.records[vocab[100].id].first_seen_date, today);
+  assert.strictEqual(countNewWordsIntroducedOn(srs.records, today), 4, 're-rating must not consume more budget');
+
+  // A word marked known by hand was already known — not new learning load.
+  srs.markWordKnown(vocab[200].id);
+  assert.strictEqual(countNewWordsIntroducedOn(srs.records, today), 4, 'markWordKnown must not consume the new-word budget');
+  assert.strictEqual(srs.getDailyMission(vocab).newWordsRemainingToday, 6);
+});
+
+runTest('Daily budget exhausted: no new words offered, and due reviews are never capped', () => {
+  global.localStorage.clear();
+  const srs = new SRSEngine();
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+
+  // One established word that is due right now.
+  const dueWord = vocab[300];
+  srs.rateWord(dueWord.id, 3);
+  const rec = srs.records[dueWord.id];
+  rec.state = 'FAMILIAR';
+  rec.due_at = Date.now() - 60 * 1000;
+  rec.last_reviewed_at = Date.now() - 3 * 24 * 60 * 60 * 1000;
+
+  const before = srs.getDailyMission(vocab);
+  assert.ok(before.dueTotal >= 1, 'the due backlog must be reported');
+  assert.ok(before.dueWords.some(w => w.id === dueWord.id), 'the due word must be offered while budget remains');
+
+  // Exhaust the budget: introduce 10 brand-new words today.
+  for (const w of vocab.slice(400, 410)) srs.rateWord(w.id, 2);
+  const after = srs.getDailyMission(vocab);
+  assert.strictEqual(after.newWordsRemainingToday, 0);
+  assert.strictEqual(after.newWords.length, 0, 'budget exhausted -> the daily session offers no new words (reviews only)');
+  assert.strictEqual(after.newWordsDoneToday, true, 'the mission must flag that today\'s new words are done');
+  assert.strictEqual(after.dueTotal, before.dueTotal, 'the budget must never reduce the due-review backlog');
+  assert.ok(after.dueWords.some(w => w.id === dueWord.id), 'due reviews must still be offered when the budget is exhausted');
+});
+
+runTest('v1.5.1 wiring: daily session queues due reviews before new words; quiz options ramp by state', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  const start = appJs.indexOf('\n  startGuidedDailySession() {');
+  const end = appJs.indexOf('\n  startFlashcardSession() {', start);
+  assert.ok(start !== -1 && end > start, 'startGuidedDailySession must exist');
+  const fn = appJs.slice(start, end);
+  const dueIdx = fn.indexOf("'বকেয়া রিভিউ'");
+  const newIdx = fn.indexOf("stageLabel: 'আজকের নতুন শব্দ'");
+  assert.ok(dueIdx !== -1, 'the daily session must include the due-review section');
+  assert.ok(newIdx !== -1 && dueIdx < newIdx, 'due reviews must be queued BEFORE the new words');
+  assert.ok(appJs.includes('getQuizDifficulty(this.srs ? this.srs.records[targetWord.id] : null)'),
+    'generateQuizOptions must derive difficulty from the target word\'s SRS record');
+  assert.ok(appJs.includes('pickEasyDistractorWords(targetWord, this.vocab, 3)'),
+    'generateQuizOptions must use the easy generator for words still in first learning');
+  assert.ok(appJs.includes('mission.newWordsDoneToday'), 'the home mission card must read the budget state from the mission');
+  assert.ok(appJs.includes('আজকের নতুন শব্দ শেষ ✓ — এখন শুধু রিভিউ'),
+    'the home mission card must announce reviews-only mode once today\'s new words are done');
 });
 
 console.log('\n====================================================');

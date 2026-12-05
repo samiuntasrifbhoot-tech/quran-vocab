@@ -189,6 +189,116 @@ export function pickDistractorWords(targetWord, vocabList, count = 3, rng = Math
 }
 
 /**
+ * A word counts as "established" once its SRS record reaches FAMILIAR or
+ * beyond (STRONG / MASTERED). Only established words are quizzed with the
+ * confusable (hard) distractor generator; a word still in first learning
+ * (NEW / LEARNING, or no record yet) gets easy, clearly-dissimilar options
+ * so the first encounters teach the word instead of tripping the learner
+ * on look-alike neighbours (v1.5.1 difficulty ramp).
+ */
+export function isEstablishedRecord(record) {
+  if (!record) return false;
+  return record.state === MasteryState.FAMILIAR
+    || record.state === MasteryState.STRONG
+    || record.state === MasteryState.MASTERED;
+}
+
+/** Quiz difficulty for a word, from its SRS record: 'hard' | 'easy'. */
+export function getQuizDifficulty(record) {
+  return isEstablishedRecord(record) ? 'hard' : 'easy';
+}
+
+/**
+ * Pick `count` EASY distractor words for a word still in first learning.
+ * Candidates must be clearly dissimilar to the target: a different root,
+ * preferably a different level, and not a look-alike written form (cleaned
+ * lemma length differs by 2+ in the strictest tier). Preference tiers relax
+ * step by step so a small vocabulary still yields options. The same
+ * no-duplication guarantees as pickDistractorWords apply: a candidate is
+ * never the target itself and never shares the target's Bengali meaning or
+ * Arabic lemma, and candidates are de-duplicated against each other.
+ */
+export function pickEasyDistractorWords(targetWord, vocabList, count = 3, rng = Math.random) {
+  if (!targetWord || !Array.isArray(vocabList) || vocabList.length === 0) return [];
+  const want = Math.max(0, parseInt(count, 10) || 0);
+  if (want === 0) return [];
+  const targetMeaning = (targetWord.primary_meaning_bn || '').trim();
+  const targetLemma = (targetWord.lemma_ar || '').trim();
+  const targetLen = stripArabicMarks(targetWord.lemma_ar || '').length;
+  const targetRoot = targetWord.root || '';
+
+  const usedIds = new Set([targetWord.id]);
+  const usedMeanings = new Set(targetMeaning ? [targetMeaning] : []);
+  const usedLemmas = new Set(targetLemma ? [targetLemma] : []);
+  const isFree = (w) => {
+    if (!w || usedIds.has(w.id)) return false;
+    const m = (w.primary_meaning_bn || '').trim();
+    const l = (w.lemma_ar || '').trim();
+    if (m && usedMeanings.has(m)) return false;
+    if (l && usedLemmas.has(l)) return false;
+    return true;
+  };
+  const differentRoot = (w) => !targetRoot || !w.root || w.root !== targetRoot;
+  const differentLevel = (w) => w.level !== targetWord.level;
+  const dissimilarForm = (w) => targetLen === 0
+    || Math.abs(stripArabicMarks(w.lemma_ar || '').length - targetLen) >= 2;
+
+  const out = [];
+  const takeFrom = (pool) => {
+    if (out.length >= want) return;
+    for (const w of fisherYatesCopy(pool, rng)) {
+      if (out.length >= want) break;
+      if (!isFree(w)) continue;
+      usedIds.add(w.id);
+      const m = (w.primary_meaning_bn || '').trim();
+      if (m) usedMeanings.add(m);
+      const l = (w.lemma_ar || '').trim();
+      if (l) usedLemmas.add(l);
+      out.push(w);
+    }
+  };
+
+  takeFrom(vocabList.filter(w => differentRoot(w) && differentLevel(w) && dissimilarForm(w)));
+  if (out.length < want) {
+    takeFrom(vocabList.filter(w => differentRoot(w) && differentLevel(w)));
+  }
+  if (out.length < want) {
+    takeFrom(vocabList.filter(w => differentRoot(w)));
+  }
+  if (out.length < want) {
+    takeFrom(vocabList);
+  }
+  return out;
+}
+
+/**
+ * Daily new-word budget (v1.5.1): the guided daily session introduces at
+ * most this many brand-new words per calendar day (one lesson of 10).
+ * Reviews are NEVER limited by this budget, and other flows (lessons,
+ * custom sessions, free practice) are not capped by it either — the budget
+ * only limits what the daily session adds on top of what the learner has
+ * already started today.
+ */
+export const DAILY_NEW_WORD_BUDGET = 10;
+
+/**
+ * How many words were first introduced on the given local date string
+ * (YYYY-MM-DD, see localDateStr). A word is "introduced" the first time it
+ * is rated from NEW — rateWord stamps `first_seen_date` at that moment.
+ * Words marked known by hand / placement carry no stamp: they were already
+ * known, so they are not new-learning load and never consume the budget.
+ */
+export function countNewWordsIntroducedOn(records, dateStr) {
+  if (!records || !dateStr) return 0;
+  let n = 0;
+  for (const id of Object.keys(records)) {
+    const r = records[id];
+    if (r && r.first_seen_date === dateStr) n += 1;
+  }
+  return n;
+}
+
+/**
  * Order a free-practice pool WITHOUT mutating anything (records are only
  * read). mode 'weak': most lapses (wrong_count) first, then lowest memory
  * stability (raw `stability`, falling back to the legacy `interval` for
@@ -762,7 +872,8 @@ export class SRSEngine {
         correct_count: 0,
         wrong_count: 0,
         consecutive_correct: 0,
-        ratings_history: []
+        ratings_history: [],
+        first_seen_date: null // local date (YYYY-MM-DD) of the first-ever rating from NEW; stamps the daily new-word budget
       };
     }
     return this.records[wordId];
@@ -780,6 +891,14 @@ export class SRSEngine {
     const now = Date.now();
     // App ratings 0..3 (Again/Hard/Good/Easy) map to FSRS grades 1..4.
     const grade = clampNum((parseInt(rating, 10) || 0) + 1, 1, 4);
+
+    // Daily new-word budget (v1.5.1): the first-ever rating of a NEW word
+    // is the moment the word is introduced — stamp the local date so the
+    // daily mission can count today's introductions. Later ratings never
+    // move the stamp, and words marked known by hand are never stamped.
+    if (!r.first_seen_date && r.state === MasteryState.NEW && (r.reps || 0) === 0) {
+      r.first_seen_date = localDateStr();
+    }
 
     // --- Answer bookkeeping (semantics unchanged from the pre-FSRS engine) ---
     if (rating === 0) {
@@ -965,6 +1084,9 @@ export class SRSEngine {
    * no longer surface never-learned words as "review". The due backlog is
    * reported in full via dueTotal (the session shows the most overdue first;
    * the rest stays due and carries over to the next sessions, not dropped).
+   * v1.5.1: newWords is additionally capped by the daily new-word budget
+   * (DAILY_NEW_WORD_BUDGET minus today's first_seen_date stamps); the cap
+   * never touches any review bucket.
    */
   getDailyMission(vocabList) {
     const timeMin = this.settings.dailyTimeMinutes || 15;
@@ -985,6 +1107,16 @@ export class SRSEngine {
       newWords = newWords.concat(remainingNew.slice(0, newWordsQuota - newWords.length));
     }
     newWords = newWords.slice(0, newWordsQuota);
+
+    // Daily new-word budget (v1.5.1): the daily session adds at most
+    // DAILY_NEW_WORD_BUDGET brand-new words per calendar day, minus the
+    // words already introduced today (in ANY flow — rateWord stamps
+    // first_seen_date on a word's first-ever rating). Only the new-word
+    // list is capped; every review bucket below is computed exactly as
+    // before, so reviews are never reduced by this budget.
+    const newWordsIntroducedToday = countNewWordsIntroducedOn(this.records, localDateStr());
+    const newWordsRemainingToday = Math.max(0, DAILY_NEW_WORD_BUDGET - newWordsIntroducedToday);
+    newWords = newWords.slice(0, newWordsRemainingToday);
     const newIds = new Set(newWords.map(w => w.id));
 
     // Review buckets: only words actually learned, grouped by how long ago
@@ -1025,6 +1157,10 @@ export class SRSEngine {
       phase,
       lessonWhy,
       newWords,
+      newWordsBudget: DAILY_NEW_WORD_BUDGET,
+      newWordsIntroducedToday,
+      newWordsRemainingToday,
+      newWordsDoneToday: newWordsRemainingToday <= 0,
       yesterdayWords,
       day7AgoWords,
       day30AgoWords,

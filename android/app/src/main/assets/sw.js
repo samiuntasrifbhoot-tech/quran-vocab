@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'quran-v19';
+const CACHE_VERSION = 'quran-v20';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   './js/app.js',
   './js/srs.js',
   './js/storage.js',
+  './js/tutor.js',
   './js/confetti.browser.min.js',
   './fonts/J7aRnpd8CGxBHpUgtLMA7w.woff2',
   './fonts/J7aRnpd8CGxBHpUrtLMA7w.woff2',
