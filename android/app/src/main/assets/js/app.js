@@ -1,9 +1,10 @@
-import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, pickDistractorWords, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
+import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
 import { offlineStorage } from './storage.js';
+import { getGeminiApiKey, saveGeminiApiKey, fetchGeminiTutorExplanation } from './tutor.js';
 
 // App version label shown in Settings → Advanced Settings (keep in sync with
 // android/app/build.gradle versionName).
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
 
 // Premium gate for the Advanced Settings features (app-icon changer, text
 // size, TTS voice & speed, theme). These features are FREE and fully unlocked
@@ -1036,6 +1037,7 @@ class QuranApp {
       el.style.display = 'flex';
       if (modalId === 'settings-modal') {
         this.refreshAdvancedSettingsUI();
+        this.refreshGeminiKeyField();
       }
       if (typeof window !== 'undefined' && window.history) {
         window.history.pushState({ modalId: modalId, appScreen: this.currentScreen }, '');
@@ -1293,15 +1295,17 @@ class QuranApp {
               <span style="font-size:12px; font-weight:700; color:var(--gold);">🎯 আজকের লক্ষ্য</span>
             </div>
             <div style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">
-              আজকের শিখন মিশন শুরু করুন
+              ${mission.newWordsDoneToday ? 'আজকের নতুন শব্দ শেষ ✓ — এখন শুধু রিভিউ' : 'আজকের শিখন মিশন শুরু করুন'}
             </div>
             <p style="font-size:12px; color:var(--text-secondary); margin-bottom:12px;">
-              ${mission.lessonWhy || 'কুরআনের সর্বাধিক ব্যবহৃত মৌলিক শব্দ, কুইজ ও সরাসরি আয়াত অনুশীলন।'}
+              ${mission.newWordsDoneToday
+                ? 'আজকের নতুন শব্দের লক্ষ্য পূরণ হয়েছে। বকেয়া শব্দগুলো রিভিউ করে স্মৃতি মজবুত করুন — নতুন শব্দ আগামীকাল আবার আসবে।'
+                : (mission.lessonWhy || 'কুরআনের সর্বাধিক ব্যবহৃত মৌলিক শব্দ, কুইজ ও সরাসরি আয়াত অনুশীলন।')}
             </p>
             <div style="display:flex; gap:8px;">
               <button class="btn-primary" style="flex:1; padding:11px 16px; font-size:13px;" onclick="app.startGuidedDailySession()">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="vertical-align:middle; margin-right:4px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                আজকের সেশন শুরু করুন
+                ${mission.newWordsDoneToday ? 'রিভিউ সেশন শুরু করুন' : 'আজকের সেশন শুরু করুন'}
               </button>
               <button class="pill-btn" style="border:1px solid var(--border); padding:10px 14px; font-size:12px;" onclick="app.switchScreen('learn')">
                 🗺️ রোডম্যাপ
@@ -1991,12 +1995,66 @@ class QuranApp {
     this.sessionStepIndex = 0;
     this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
 
-    // 1. আজকের নতুন শব্দ শিখন (Study cards)
+    // Session order (v1.5.1): due reviews FIRST, then the day's new words.
+    // Reviews are never capped by the daily new-word budget — the budget
+    // (applied inside getDailyMission) only limits mission.newWords, so
+    // when today's new words are done this session is reviews only.
+    // Review sections are de-duplicated against each other: a word already
+    // queued by an earlier bucket is not asked twice in one session.
+    const queuedReviewIds = new Set();
+    const pushReview = (w, qType, stageLabel) => {
+      if (!w || queuedReviewIds.has(w.id)) return;
+      queuedReviewIds.add(w.id);
+      this.sessionQueue.push({
+        type: 'active_recall',
+        word: w,
+        qType,
+        stageLabel,
+        ...this.generateQuizOptions(w, qType)
+      });
+    };
+
+    // 1. বকেয়া রিভিউ (FSRS-due words, most overdue first)
+    if (mission.dueWords && mission.dueWords.length > 0) {
+      mission.dueWords.forEach((w, idx) => {
+        pushReview(w, (idx % 2 === 0) ? 'ar_to_bn' : 'bn_to_ar', 'বকেয়া রিভিউ');
+      });
+    }
+
+    // 2. কালকের (গতকালের) শব্দ প্র্যাকটিস
+    if (mission.yesterdayWords && mission.yesterdayWords.length > 0) {
+      mission.yesterdayWords.forEach(w => {
+        pushReview(w, 'ar_to_bn', 'কালকের শব্দের প্র্যাকটিস');
+      });
+    }
+
+    // 3. ৭ দিন আগের শব্দ প্র্যাকটিস
+    if (mission.day7AgoWords && mission.day7AgoWords.length > 0) {
+      mission.day7AgoWords.forEach(w => {
+        pushReview(w, 'bn_to_ar', '৭ দিন আগের শব্দ প্র্যাকটিস');
+      });
+    }
+
+    // 4. ৩০ দিন আগের শব্দ প্র্যাকটিস
+    if (mission.day30AgoWords && mission.day30AgoWords.length > 0) {
+      mission.day30AgoWords.forEach(w => {
+        pushReview(w, 'ar_to_bn', '৩০ দিন আগের শব্দের প্র্যাকটিস');
+      });
+    }
+
+    // 5. ওভারঅল দুর্বল শব্দের প্র্যাকটিস
+    if (mission.overallWords && mission.overallWords.length > 0) {
+      mission.overallWords.forEach(w => {
+        pushReview(w, w.root ? 'root_id' : 'ar_to_bn', 'ওভারঅল পুনরাবৃত্তি');
+      });
+    }
+
+    // 6. আজকের নতুন শব্দ শিখন (Study cards) — দৈনিক বাজেট অনুযায়ী সীমিত
     mission.newWords.forEach(w => {
       this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: 'আজকের নতুন শব্দ' });
     });
 
-    // 2. আজকের নতুন শব্দের প্রাথমিক কুইজ
+    // 7. আজকের নতুন শব্দের প্রাথমিক কুইজ
     mission.newWords.forEach((w, idx) => {
       const qType = (idx % 2 === 0) ? 'ar_to_bn' : 'bn_to_ar';
       this.sessionQueue.push({
@@ -2008,59 +2066,7 @@ class QuranApp {
       });
     });
 
-    // 3. কালকের (গতকালকের) শব্দ প্র্যাকটিস
-    if (mission.yesterdayWords && mission.yesterdayWords.length > 0) {
-      mission.yesterdayWords.forEach(w => {
-        this.sessionQueue.push({
-          type: 'active_recall',
-          word: w,
-          qType: 'ar_to_bn',
-          stageLabel: 'কালকের শব্দের প্র্যাকটিস',
-          ...this.generateQuizOptions(w, 'ar_to_bn')
-        });
-      });
-    }
-
-    // 4. ৭ দিন আগের শব্দ প্র্যাকটিস
-    if (mission.day7AgoWords && mission.day7AgoWords.length > 0) {
-      mission.day7AgoWords.forEach(w => {
-        this.sessionQueue.push({
-          type: 'active_recall',
-          word: w,
-          qType: 'bn_to_ar',
-          stageLabel: '৭ দিন আগের শব্দ প্র্যাকটিস',
-          ...this.generateQuizOptions(w, 'bn_to_ar')
-        });
-      });
-    }
-
-    // 5. ৩০ দিন আগের শব্দ প্র্যাকটিস
-    if (mission.day30AgoWords && mission.day30AgoWords.length > 0) {
-      mission.day30AgoWords.forEach(w => {
-        this.sessionQueue.push({
-          type: 'active_recall',
-          word: w,
-          qType: 'ar_to_bn',
-          stageLabel: '৩০ দিন আগের শব্দের প্র্যাকটিস',
-          ...this.generateQuizOptions(w, 'ar_to_bn')
-        });
-      });
-    }
-
-    // 6. ওভারঅল দুর্বল ও বকেয়া শব্দের প্র্যাকটিস
-    if (mission.overallWords && mission.overallWords.length > 0) {
-      mission.overallWords.forEach(w => {
-        this.sessionQueue.push({
-          type: 'active_recall',
-          word: w,
-          qType: w.root ? 'root_id' : 'ar_to_bn',
-          stageLabel: 'ওভারঅল পুনরাবৃত্তি',
-          ...this.generateQuizOptions(w, w.root ? 'root_id' : 'ar_to_bn')
-        });
-      });
-    }
-
-    // 7. কুরআন আয়াত প্রেক্ষাপট অনুশীলন (সক্রিয় পাঠ ও কুইজ)
+    // 8. কুরআন আয়াত প্রেক্ষাপট অনুশীলন (সক্রিয় পাঠ ও কুইজ)
     const contextWords = mission.newWords
       .filter(w => w.example_references && w.example_references.length > 0 && this.quranVerses[`${w.example_references[0].surah}:${w.example_references[0].ayah}`])
       .slice(0, 3);
@@ -2099,7 +2105,7 @@ class QuranApp {
       }
     });
 
-    // 8. সংক্ষিপ্ত ব্যাকরণ ধারণা
+    // 9. সংক্ষিপ্ত ব্যাকরণ ধারণা
     const dailyGrammar = this.getDailyGrammarSnippet(mission.day);
     if (dailyGrammar) {
       this.sessionQueue.push({
@@ -2108,7 +2114,7 @@ class QuranApp {
       });
     }
 
-    // 9. সেশন সমাপ্তি
+    // 10. সেশন সমাপ্তি
     this.sessionQueue.push({ type: 'summary' });
 
     // Switch to session screen
@@ -3045,12 +3051,24 @@ class QuranApp {
     }
   }
 
-  generateQuizOptions(targetWord, qType) {
-    // Confusable distractors (v1.5.0): prefer the same root family, then a
-    // similar written form, then the same level / part of speech — random
-    // words only as a last resort. The generator also guarantees no option
-    // can duplicate the correct answer's text.
-    const shuffledDistractors = pickDistractorWords(targetWord, this.vocab, 3);
+  generateQuizOptions(targetWord, qType, difficulty) {
+    // Difficulty ramp (v1.5.1): confusable distractors (v1.5.0 — same root
+    // family, then similar written form, then same level / part of speech)
+    // are used ONLY for established words (SRS state FAMILIAR or beyond).
+    // A word still in first learning (NEW / LEARNING) gets EASY options —
+    // clearly dissimilar words — so first encounters teach the word itself
+    // instead of tripping the learner on look-alike neighbours. Callers may
+    // pass difficulty ('easy' | 'hard') explicitly; otherwise it is derived
+    // from the target word's own SRS record, which covers every session
+    // type consistently. Both generators guarantee no option can duplicate
+    // the correct answer's text. (root_id / family_id questions keep their
+    // own root-aware option logic below, untouched.)
+    const mode = (difficulty === 'easy' || difficulty === 'hard')
+      ? difficulty
+      : getQuizDifficulty(this.srs ? this.srs.records[targetWord.id] : null);
+    const shuffledDistractors = mode === 'hard'
+      ? pickDistractorWords(targetWord, this.vocab, 3)
+      : pickEasyDistractorWords(targetWord, this.vocab, 3);
     const choices = [targetWord, ...shuffledDistractors];
     const shuffledChoices = this.shuffleArray(choices);
 
@@ -5743,7 +5761,16 @@ class QuranApp {
     }
   }
 
-  renderTutorServerNotice(info = {}) {
+  // ---- AI Tutor (v1.5.1): free Google Gemini API, learner's own key ----
+  // The tutor used to post to a dev-server endpoint that can never exist
+  // inside the shipped APK, so it never worked on a phone. It now calls
+  // Gemini directly (js/tutor.js) with the free API key the learner saves
+  // in Settings. It is the app's only online feature; every failure mode
+  // degrades to a plain Bengali notice plus the word's offline info below
+  // — raw errors are never shown.
+
+  /** The word's offline info block, shown under every tutor notice. */
+  renderTutorWordInfo(info = {}) {
     const arabic = this.escapeHtml(info.token || info.lemma_ar || '');
     const translit = this.escapeHtml(info.transliteration || '');
     const meaningBn = this.escapeHtml(info.meaningBn || info.primary_meaning_bn || '');
@@ -5755,15 +5782,6 @@ class QuranApp {
     const verseCtx = info.verseContext || null;
 
     return `
-      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(217, 119, 6, 0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-        <div style="font-weight:700; color:#b45309; font-size:13px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-          <span>📡</span>
-          <span>সার্ভার সংযোগ প্রয়োজন (AI গৃহশিক্ষক অনুপলব্ধ)</span>
-        </div>
-        <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.6;">
-          লাইভ AI শিক্ষকের বিস্তারিত বিশ্লেষণ পেতে একটি সক্রিয় সার্ভার ও ইন্টারনেট সংযোগ প্রয়োজন। এই অ্যাপ/অফলাইন পরিবেশে লাইভ সার্ভার সংযুক্ত না থাকায় নিচে শব্দটির অফলাইন তথ্য দেখানো হলো:
-        </div>
-      </div>
       <div style="line-height:1.7; font-size:13.5px;">
         ${arabic ? `<p style="margin:0 0 6px 0;"><strong>শব্দ:</strong> <span style="font-family:'Amiri',serif; font-size:20px; color:var(--primary);">${arabic}</span>${translit ? ` (${translit})` : ''}</p>` : ''}
         ${meaningBn ? `<p style="margin:0 0 6px 0;"><strong>অর্থ:</strong> ${meaningBn}${meaningEn ? ` <span style="color:var(--text-muted);">(ইংরেজি: ${meaningEn})</span>` : ''}</p>` : ''}
@@ -5780,29 +5798,125 @@ class QuranApp {
     `;
   }
 
-  async fetchTutorExplanation(payload) {
-    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
-    try {
-      const res = await fetch('/api/tutor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller ? controller.signal : undefined
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error('Non-JSON response from tutor endpoint');
+  /** No key saved yet: explain, and jump straight to the key field. */
+  renderTutorNoKeyNotice(info = {}) {
+    return `
+      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(217, 119, 6, 0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-weight:700; color:#b45309; font-size:13px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <span>🔑</span>
+          <span>AI Tutor চালু করতে ফ্রি API key লাগবে</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.6;">
+          আগে Advanced Settings-এ ফ্রি API key বসান — Google AI Studio থেকে বিনামূল্যে key পাওয়া যায়। key বসালেই AI Tutor চালু হয়ে যাবে। ততক্ষণ নিচে শব্দটির অফলাইন তথ্য দেখুন:
+        </div>
+        <button class="btn-primary" style="margin-top:10px; padding:9px 14px; font-size:12.5px;" onclick="app.openTutorKeySettings()">⚙️ সেটিংসে গিয়ে key বসান</button>
+      </div>
+      ${this.renderTutorWordInfo(info)}
+    `;
+  }
+
+  /** No internet: the tutor is online-only, everything else still works. */
+  renderTutorOfflineNotice(info = {}) {
+    return `
+      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(217, 119, 6, 0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-weight:700; color:#b45309; font-size:13px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <span>📡</span>
+          <span>ইন্টারনেট সংযোগ লাগবে</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.6;">
+          AI Tutor চালাতে ইন্টারনেট লাগবে — এখন আপনি offline আছেন। সংযোগ ফিরে এলে আবার চেষ্টা করুন। ততক্ষণ নিচে শব্দটির অফলাইন তথ্য দেখুন:
+        </div>
+      </div>
+      ${this.renderTutorWordInfo(info)}
+    `;
+  }
+
+  /** API refused (free quota used up, or a problem with the key). */
+  renderTutorApiErrorNotice(info = {}) {
+    return `
+      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(217, 119, 6, 0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-weight:700; color:#b45309; font-size:13px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <span>⚠️</span>
+          <span>AI Tutor এখন উত্তর দিতে পারছে না</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.6;">
+          আজকের ফ্রি সীমা শেষ হয়ে গেছে, অথবা API key-তে সমস্যা আছে। কিছুক্ষণ পর আবার চেষ্টা করুন, অথবা সেটিংসে key-টি যাচাই করুন। ততক্ষণ নিচে শব্দটির অফলাইন তথ্য দেখুন:
+        </div>
+        <button class="pill-btn" style="margin-top:10px; border:1px solid var(--border); padding:8px 14px; font-size:12.5px; background:var(--surface);" onclick="app.openTutorKeySettings()">⚙️ সেটিংসে key যাচাই করুন</button>
+      </div>
+      ${this.renderTutorWordInfo(info)}
+    `;
+  }
+
+  /** Pick the right Bengali notice for a tutor failure (never raw errors). */
+  renderTutorErrorNotice(err, info = {}) {
+    if (err && err.kind === 'no_key') return this.renderTutorNoKeyNotice(info);
+    if (err && err.kind === 'offline') return this.renderTutorOfflineNotice(info);
+    return this.renderTutorApiErrorNotice(info);
+  }
+
+  /** Jump from the tutor modal straight to the API key field in Settings. */
+  openTutorKeySettings() {
+    this.closeModal('ai-tutor-modal');
+    this.openModal('settings-modal');
+    setTimeout(() => {
+      const input = document.getElementById('gemini-api-key-input');
+      if (input) {
+        if (typeof input.scrollIntoView === 'function') input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        try { input.focus(); } catch (e) {}
       }
-      const data = await res.json();
-      if (!data || data.success === false || !(data.explanation || data.answer)) {
-        throw new Error(data?.error || 'Empty tutor response');
-      }
-      return data.explanation || data.answer;
-    } finally {
-      if (timer) clearTimeout(timer);
+    }, 350);
+  }
+
+  /** Fill the Settings API-key field from storage and show its status. */
+  refreshGeminiKeyField() {
+    const input = document.getElementById('gemini-api-key-input');
+    const status = document.getElementById('gemini-key-status');
+    const key = getGeminiApiKey();
+    if (input && (typeof document === 'undefined' || document.activeElement !== input)) {
+      input.value = key;
     }
+    if (status) {
+      status.textContent = key
+        ? '✓ API key সংরক্ষিত আছে — AI Tutor চালু আছে।'
+        : 'এখনো কোনো key বসানো হয়নি — key না বসালে AI Tutor কাজ করবে না।';
+    }
+  }
+
+  /** Save the API key typed into the Settings field (on-device only). */
+  saveGeminiKey() {
+    const input = document.getElementById('gemini-api-key-input');
+    const saved = saveGeminiApiKey(input ? input.value : '');
+    this.refreshGeminiKeyField();
+    this.showToast(saved
+      ? '✓ API key সংরক্ষণ করা হয়েছে — AI Tutor এখন চালু!'
+      : 'API key মোছা হয়েছে।', saved ? 'success' : 'error');
+  }
+
+  /** Remove the saved API key from this device. */
+  clearGeminiKey() {
+    saveGeminiApiKey('');
+    const input = document.getElementById('gemini-api-key-input');
+    if (input) input.value = '';
+    this.refreshGeminiKeyField();
+    this.showToast('API key মোছা হয়েছে।');
+  }
+
+  async fetchTutorExplanation(payload) {
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+      const err = new Error('No Gemini API key saved');
+      err.kind = 'no_key';
+      throw err;
+    }
+    // Fast offline check so the learner gets the offline notice at once
+    // instead of waiting for a doomed network request.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const err = new Error('Device is offline');
+      err.kind = 'offline';
+      throw err;
+    }
+    return fetchGeminiTutorExplanation(apiKey, payload);
   }
 
   async askAITutor(question) {
@@ -5852,7 +5966,7 @@ class QuranApp {
       });
       contentElem.innerHTML = this.renderMarkdown(explanation);
     } catch (err) {
-      contentElem.innerHTML = this.renderTutorServerNotice(info);
+      contentElem.innerHTML = this.renderTutorErrorNotice(err, info);
     }
   }
 
@@ -5910,7 +6024,7 @@ class QuranApp {
       }
     } catch (err) {
       if (contentElem) {
-        contentElem.innerHTML = this.renderTutorServerNotice(info);
+        contentElem.innerHTML = this.renderTutorErrorNotice(err, info);
       }
     }
   }

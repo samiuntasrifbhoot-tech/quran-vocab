@@ -957,6 +957,22 @@
         </div>
       </div>
 
+      <!-- AI Tutor API Key (v1.5.1): the learner's own free Google AI Studio
+           key powers the AI Tutor. This card is deliberately OUTSIDE the
+           premium-gated Advanced Settings content above — the key field is
+           never premium-locked. The key is stored only on this device. -->
+      <div class="card-section" id="ai-tutor-key-section">
+        <div class="section-title">🤖 AI Tutor — API Key</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">Google AI Studio থেকে ফ্রি key পাওয়া যায় — key বসালে AI Tutor চালু হবে। key-টি শুধু এই ডিভাইসেই সংরক্ষিত থাকে।</p>
+        <input type="password" id="gemini-api-key-input" placeholder="এখানে ফ্রি API key বসান" autocomplete="off" spellcheck="false"
+          style="width:100%; padding:11px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface); color:var(--text-primary); font-size:13px; margin-bottom:8px;">
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" style="flex:1; font-size:13px; padding:10px;" onclick="app.saveGeminiKey()">💾 key সংরক্ষণ করুন</button>
+          <button class="pill-btn" style="border:1px solid var(--border); font-size:12px; background:var(--surface);" onclick="app.clearGeminiKey()">মুছুন</button>
+        </div>
+        <p id="gemini-key-status" style="font-size:11px; color:var(--text-muted); margin-top:8px;"></p>
+      </div>
+
       <div class="card-section">
         <div class="section-title">ডেটা ব্যাকআপ ও রিস্টোর</div>
         <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">আপনার শিখন অগ্রগতি সুরক্ষিত রাখতে ব্যাকআপ ফাইল ডাউনলোড করুন অথবা অন্য ডিভাইস থেকে রিস্টোর করুন।</p>
