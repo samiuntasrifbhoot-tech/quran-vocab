@@ -1,10 +1,10 @@
 import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
 import { offlineStorage } from './storage.js';
-import { getGeminiApiKey, saveGeminiApiKey, fetchGeminiTutorExplanation } from './tutor.js';
+import { getGeminiApiKey, saveGeminiApiKey, getGroqApiKey, saveGroqApiKey, fetchTutorExplanationChain } from './tutor.js';
 
 // App version label shown in Settings → Advanced Settings (keep in sync with
 // android/app/build.gradle versionName).
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 // Premium gate for the Advanced Settings features (app-icon changer, text
 // size, TTS voice & speed, theme). These features are FREE and fully unlocked
@@ -1038,6 +1038,7 @@ class QuranApp {
       if (modalId === 'settings-modal') {
         this.refreshAdvancedSettingsUI();
         this.refreshGeminiKeyField();
+        this.refreshGroqKeyField();
       }
       if (typeof window !== 'undefined' && window.history) {
         window.history.pushState({ modalId: modalId, appScreen: this.currentScreen }, '');
@@ -5761,7 +5762,7 @@ class QuranApp {
     }
   }
 
-  // ---- AI Tutor (v1.5.1): free Google Gemini API, learner's own key ----
+  // ---- AI Tutor (v1.5.2): Gemini first (model rotation on 429), Groq backup — learner's own free keys, see js/tutor.js ----
   // The tutor used to post to a dev-server endpoint that can never exist
   // inside the shipped APK, so it never worked on a phone. It now calls
   // Gemini directly (js/tutor.js) with the free API key the learner saves
@@ -5902,10 +5903,50 @@ class QuranApp {
     this.showToast('API key মোছা হয়েছে।');
   }
 
+  /** Fill the Settings Groq-key field from storage and show its status. */
+  refreshGroqKeyField() {
+    const input = document.getElementById('groq-api-key-input');
+    const status = document.getElementById('groq-key-status');
+    const key = getGroqApiKey();
+    if (input && (typeof document === 'undefined' || document.activeElement !== input)) {
+      input.value = key;
+    }
+    if (status) {
+      status.textContent = key
+        ? '✓ Groq key সংরক্ষিত আছে — Gemini-র ফ্রি সীমা শেষ হলে Groq backup উত্তর দেবে।'
+        : 'Groq key বসালে Gemini-র সীমা শেষ হলেও Tutor চলবে (backup)।';
+    }
+  }
+
+  /** Save the Groq key typed into the Settings field (on-device only). */
+  saveGroqKey() {
+    const input = document.getElementById('groq-api-key-input');
+    const saved = saveGroqApiKey(input ? input.value : '');
+    this.refreshGroqKeyField();
+    this.showToast(saved
+      ? '✓ Groq key সংরক্ষণ করা হয়েছে — backup Tutor চালু!'
+      : 'Groq key মোছা হয়েছে।', saved ? 'success' : 'error');
+  }
+
+  /** Remove the saved Groq key from this device. */
+  clearGroqKey() {
+    saveGroqApiKey('');
+    const input = document.getElementById('groq-api-key-input');
+    if (input) input.value = '';
+    this.refreshGroqKeyField();
+    this.showToast('Groq key মোছা হয়েছে।');
+  }
+
+  /** Small line under a tutor answer naming the engine that answered. */
+  renderTutorProviderLine(provider) {
+    const label = provider === 'groq' ? 'Groq AI (backup)' : 'Gemini AI';
+    return `<div style="font-size:11px; color:var(--text-muted); margin-top:10px;">🤖 উত্তর দিয়েছে: ${label}</div>`;
+  }
+
   async fetchTutorExplanation(payload) {
-    const apiKey = getGeminiApiKey();
-    if (!apiKey) {
-      const err = new Error('No Gemini API key saved');
+    // v1.5.2: the chain needs at least ONE key — Gemini or Groq.
+    if (!getGeminiApiKey() && !getGroqApiKey()) {
+      const err = new Error('No tutor API key saved');
       err.kind = 'no_key';
       throw err;
     }
@@ -5916,7 +5957,7 @@ class QuranApp {
       err.kind = 'offline';
       throw err;
     }
-    return fetchGeminiTutorExplanation(apiKey, payload);
+    return fetchTutorExplanationChain(payload);
   }
 
   async askAITutor(question) {
@@ -5953,7 +5994,7 @@ class QuranApp {
     `;
 
     try {
-      const explanation = await this.fetchTutorExplanation({
+      const result = await this.fetchTutorExplanation({
         word_id: info.word ? info.word.id : undefined,
         lemma_ar: info.token,
         root: info.root,
@@ -5964,7 +6005,7 @@ class QuranApp {
         verse_context: info.verseContext || undefined,
         user_question: cleanQ
       });
-      contentElem.innerHTML = this.renderMarkdown(explanation);
+      contentElem.innerHTML = this.renderMarkdown(result.text) + this.renderTutorProviderLine(result.provider);
     } catch (err) {
       contentElem.innerHTML = this.renderTutorErrorNotice(err, info);
     }
@@ -6010,7 +6051,7 @@ class QuranApp {
     this.activeTutorContext = info;
 
     try {
-      const explanation = await this.fetchTutorExplanation({
+      const result = await this.fetchTutorExplanation({
         lemma_ar: token,
         meaning_bn: meaningBn,
         root: root,
@@ -6020,7 +6061,7 @@ class QuranApp {
           : `"${token}" শব্দের কুরআনিক ব্যাকরণ ও অর্থ ব্যাখ্যা করুন।`
       });
       if (contentElem) {
-        contentElem.innerHTML = this.renderMarkdown(explanation);
+        contentElem.innerHTML = this.renderMarkdown(result.text) + this.renderTutorProviderLine(result.provider);
       }
     } catch (err) {
       if (contentElem) {

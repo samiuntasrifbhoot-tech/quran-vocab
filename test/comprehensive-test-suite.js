@@ -293,7 +293,9 @@ runTest('AndroidManifest.xml and network_security_config.xml disallow cleartext 
 // mocked tests of the new client. No test in this suite makes a live
 // network call; the standing "only the tutor live-server test may fail"
 // baseline is retired together with the endpoint.
-console.log('\n📁 10. AI Tutor — Free Gemini API (Mocked):');
+// EXTENDED in v1.5.2: Groq backup key storage, Gemini 429 model rotation,
+// Groq model rotation, and the provider chain (Gemini → Groq) — all mocked.
+console.log('\n📁 10. AI Tutor — Gemini + Groq Backup (Mocked):');
 
 // js/tutor.js reads localStorage at call time — install the mock first.
 global.localStorage = {
@@ -304,7 +306,7 @@ global.localStorage = {
   clear() { this._data = {}; }
 };
 
-const { GEMINI_TUTOR_MODEL, GEMINI_TUTOR_URL, GEMINI_API_KEY_STORAGE_KEY, getGeminiApiKey, saveGeminiApiKey, buildGeminiTutorRequest, parseGeminiTutorResponse, fetchGeminiTutorExplanation } = await import('../js/tutor.js');
+const { GEMINI_TUTOR_MODEL, GEMINI_TUTOR_URL, GEMINI_API_KEY_STORAGE_KEY, getGeminiApiKey, saveGeminiApiKey, buildGeminiTutorRequest, parseGeminiTutorResponse, fetchGeminiTutorExplanation, GEMINI_TUTOR_MODELS, GROQ_API_KEY_STORAGE_KEY, getGroqApiKey, saveGroqApiKey, GROQ_TUTOR_URL, GROQ_TUTOR_MODELS, buildGroqTutorRequest, parseGroqTutorResponse, fetchGroqTutorExplanation, fetchTutorExplanationChain } = await import('../js/tutor.js');
 // Built dynamically so this test file itself stays free of the dead path.
 const DEAD_TUTOR_PATH = '/api/' + 'tutor';
 
@@ -390,6 +392,160 @@ await runAsyncTest('Gemini tutor call (mocked fetch) parses the reply and classi
   assert.strictEqual(parseGeminiTutorResponse({}), '');
   assert.strictEqual(parseGeminiTutorResponse(null), '');
   assert.strictEqual(parseGeminiTutorResponse({ candidates: [{ content: { parts: [{ text: '  উত্তর  ' }] } }] }), 'উত্তর');
+});
+
+// ---- v1.5.2: Groq backup + Gemini model rotation (all mocked) ----
+
+runTest('Groq API key persists to localStorage under qv_groq_key', () => {
+  global.localStorage.clear();
+  assert.strictEqual(GROQ_API_KEY_STORAGE_KEY, 'qv_groq_key');
+  assert.strictEqual(getGroqApiKey(), '', 'no Groq key saved initially');
+  saveGroqApiKey('  gsk-dummy-456  ');
+  assert.strictEqual(global.localStorage.getItem('qv_groq_key'), 'gsk-dummy-456', 'Groq key must be stored trimmed under qv_groq_key');
+  assert.strictEqual(getGroqApiKey(), 'gsk-dummy-456');
+  saveGroqApiKey('');
+  assert.strictEqual(getGroqApiKey(), '', 'saving an empty value must clear the Groq key');
+  assert.strictEqual(global.localStorage.getItem('qv_groq_key'), null);
+});
+
+runTest('Groq request builder targets the chat completions endpoint with a Bearer key', () => {
+  const { url, options } = buildGroqTutorRequest('gsk-dummy-456', {
+    lemma_ar: 'كِتَاب', root: 'ك ت ب', meaning_bn: 'কিতাব', meaning_en: 'book'
+  });
+  assert.strictEqual(url, 'https://api.groq.com/openai/v1/chat/completions');
+  assert.strictEqual(GROQ_TUTOR_URL, url);
+  assert.strictEqual(options.method, 'POST');
+  assert.strictEqual(options.headers['Authorization'], 'Bearer gsk-dummy-456', 'the Groq key must travel in the Authorization header');
+  assert.ok(!url.includes('gsk-dummy'), 'the Groq key must never be placed in the URL');
+  const body = JSON.parse(options.body);
+  assert.strictEqual(body.model, 'openai/gpt-oss-120b', 'primary Groq model must be gpt-oss-120b');
+  assert.deepStrictEqual(GROQ_TUTOR_MODELS, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+  assert.ok(body.messages[0].content.includes('Bengali'), 'Groq path must reuse the Bengali tutor system instruction');
+  assert.ok(body.messages[0].content.includes('NEVER invent Quranic verses'), 'Groq path must keep the grounding rules');
+  assert.ok(body.messages[1].content.includes('كِتَاب'), 'Groq prompt must carry the word');
+  assert.strictEqual(parseGroqTutorResponse({ choices: [{ message: { content: '  উত্তর  ' } }] }), 'উত্তর');
+  assert.strictEqual(parseGroqTutorResponse({}), '');
+  assert.strictEqual(parseGroqTutorResponse(null), '');
+});
+
+await runAsyncTest('Gemini 429 rotates to the fallback model with the same key', async () => {
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব', user_question: 'বুঝিয়ে বলুন' };
+  const seenUrls = [];
+  const rotateFetch = async (url, options) => {
+    seenUrls.push(url);
+    assert.strictEqual(options.headers['x-goog-api-key'], 'dummy-key-123', 'rotation must reuse the same key');
+    if (url.includes('gemini-2.5-flash-lite')) {
+      return { ok: false, status: 429, json: async () => ({}) };
+    }
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ঘূর্ণিত উত্তরের লেখা' }] } }] }) };
+  };
+  const text = await fetchGeminiTutorExplanation('dummy-key-123', payload, rotateFetch);
+  assert.strictEqual(text, 'ঘূর্ণিত উত্তরের লেখা');
+  assert.strictEqual(seenUrls.length, 2, 'a 429 on the primary model must trigger exactly one retry');
+  assert.ok(seenUrls[0].includes('gemini-2.5-flash-lite'), 'first attempt must use flash-lite');
+  assert.ok(seenUrls[1].includes('gemini-2.5-flash:generateContent'), 'second attempt must use gemini-2.5-flash');
+  assert.deepStrictEqual(GEMINI_TUTOR_MODELS, ['gemini-2.5-flash-lite', 'gemini-2.5-flash']);
+
+  // A non-429 failure must NOT rotate: bad key fails immediately.
+  let calls = 0;
+  const badKeyFetch = async () => { calls++; return { ok: false, status: 400, json: async () => ({}) }; };
+  await assert.rejects(
+    () => fetchGeminiTutorExplanation('dummy-key-123', payload, badKeyFetch),
+    (err) => err.kind === 'api' && err.status === 400
+  );
+  assert.strictEqual(calls, 1, 'a 400 must not rotate models');
+});
+
+await runAsyncTest('Groq 429 rotates gpt-oss-120b to gpt-oss-20b', async () => {
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব' };
+  const seenModels = [];
+  const rotateFetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    seenModels.push(body.model);
+    if (body.model === 'openai/gpt-oss-120b') {
+      return { ok: false, status: 429, json: async () => ({}) };
+    }
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Groq ঘূর্ণিত উত্তর' } }] }) };
+  };
+  const text = await fetchGroqTutorExplanation('gsk-dummy-456', payload, rotateFetch);
+  assert.strictEqual(text, 'Groq ঘূর্ণিত উত্তর');
+  assert.deepStrictEqual(seenModels, ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
+});
+
+await runAsyncTest('provider chain: Gemini answers first and reports provider gemini', async () => {
+  global.localStorage.clear();
+  saveGeminiApiKey('dummy-key-123');
+  saveGroqApiKey('gsk-dummy-456');
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব' };
+  const geminiOk = async () => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Gemini উত্তর' }] } }] }) });
+  const result = await fetchTutorExplanationChain(payload, geminiOk);
+  assert.strictEqual(result.provider, 'gemini');
+  assert.strictEqual(result.text, 'Gemini উত্তর');
+});
+
+await runAsyncTest('provider chain: all Gemini models quota-spent falls back to Groq', async () => {
+  global.localStorage.clear();
+  saveGeminiApiKey('dummy-key-123');
+  saveGroqApiKey('gsk-dummy-456');
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব' };
+  const seen = [];
+  const chainFetch = async (url, options) => {
+    if (url.includes('generativelanguage.googleapis.com')) {
+      seen.push('gemini');
+      return { ok: false, status: 429, json: async () => ({}) };
+    }
+    seen.push('groq');
+    assert.strictEqual(options.headers['Authorization'], 'Bearer gsk-dummy-456');
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Groq backup উত্তর' } }] }) };
+  };
+  const result = await fetchTutorExplanationChain(payload, chainFetch);
+  assert.strictEqual(result.provider, 'groq', 'chain must report the Groq provider');
+  assert.strictEqual(result.text, 'Groq backup উত্তর');
+  assert.deepStrictEqual(seen, ['gemini', 'gemini', 'groq'], 'both Gemini models must be tried before Groq');
+});
+
+await runAsyncTest('provider chain: Groq-only key works, and no keys at all throws no_key', async () => {
+  const payload = { lemma_ar: 'كِتَاب', meaning_bn: 'কিতাব' };
+  global.localStorage.clear();
+  saveGroqApiKey('gsk-dummy-456');
+  const groqOk = async (url) => {
+    assert.ok(url.includes('api.groq.com'), 'with no Gemini key the chain must call Groq directly');
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'শুধু Groq উত্তর' } }] }) };
+  };
+  const result = await fetchTutorExplanationChain(payload, groqOk);
+  assert.strictEqual(result.provider, 'groq');
+  assert.strictEqual(result.text, 'শুধু Groq উত্তর');
+
+  global.localStorage.clear();
+  const neverCalled = async () => { throw new Error('fetch must not be called without keys'); };
+  await assert.rejects(
+    () => fetchTutorExplanationChain(payload, neverCalled),
+    (err) => err.kind === 'no_key',
+    'with neither key saved the chain must throw no_key without any network call'
+  );
+
+  // Everything quota-spent (both providers 429) → a single clear api/429.
+  saveGeminiApiKey('dummy-key-123');
+  saveGroqApiKey('gsk-dummy-456');
+  const allQuota = async () => ({ ok: false, status: 429, json: async () => ({}) });
+  await assert.rejects(
+    () => fetchTutorExplanationChain(payload, allQuota),
+    (err) => err.kind === 'api' && err.status === 429,
+    'when every provider is quota-spent the chain must surface api/429'
+  );
+  global.localStorage.clear();
+});
+
+runTest('Settings exposes the Groq backup key field inside the same non-locked key section', () => {
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(html.includes('id="groq-api-key-input"'), 'settings must contain the Groq key input');
+  assert.ok(html.includes('console.groq.com থেকে ফ্রি key পাওয়া যায়'), 'settings must carry the Bengali Groq free-key hint');
+  const keySectionIdx = html.indexOf('id="ai-tutor-key-section"');
+  assert.ok(keySectionIdx !== -1 && html.indexOf('id="groq-api-key-input"') > keySectionIdx, 'Groq input must live inside the same non-locked key section');
+  assert.ok(appJs.includes('saveGroqKey') && appJs.includes('refreshGroqKeyField'), 'Groq key field must be wired to storage');
+  assert.ok(appJs.includes('fetchTutorExplanationChain'), 'app.js must call the provider chain');
+  assert.ok(appJs.includes('renderTutorProviderLine'), 'tutor answers must show which provider answered');
 });
 
 runTest('Settings exposes the non-premium-locked API key field and the tutor notices', () => {
@@ -776,11 +932,11 @@ runTest('Unused data/quran-words-compact.json is removed from both web data/ and
   assert.strictEqual(fs.existsSync(path.join(rootDir, 'data', 'quran-words.json')), true, 'Canonical data/quran-words.json must remain present');
 });
 
-runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.5.1 (versionCode 11)', () => {
+runTest('android/app/build.gradle removes hardcoded signing password and bumps version to 1.5.2 (versionCode 12)', () => {
   const gradle = fs.readFileSync(path.join(rootDir, 'android', 'app', 'build.gradle'), 'utf8');
   assert.ok(!gradle.includes('quranvocab123'), 'build.gradle must not contain hardcoded keystore password');
-  assert.ok(gradle.includes('versionCode 11'), 'versionCode must be 11');
-  assert.ok(gradle.includes('versionName "1.5.1"'), 'versionName must be 1.5.1');
+  assert.ok(gradle.includes('versionCode 12'), 'versionCode must be 12');
+  assert.ok(gradle.includes('versionName "1.5.2"'), 'versionName must be 1.5.2');
   assert.ok(gradle.includes('local.properties') && gradle.includes('ANDROID_KEYSTORE_PASSWORD'), 'build.gradle must read credentials from local.properties or env vars');
 });
 
@@ -792,7 +948,7 @@ console.log('\n📁 14B. Advanced Settings (Icon Changer, Text Size, TTS Voice):
 runTest('Advanced Settings: premium gate constant exists and is unlocked (false)', () => {
   const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
   assert.ok(appJs.includes('PREMIUM_FEATURES_LOCKED = false'), 'PREMIUM_FEATURES_LOCKED must exist and be false for the free release');
-  assert.ok(appJs.includes("APP_VERSION = '1.5.1'"), 'APP_VERSION constant must match build.gradle versionName');
+  assert.ok(appJs.includes("APP_VERSION = '1.5.2'"), 'APP_VERSION constant must match build.gradle versionName');
   assert.ok(appJs.includes('APP_ICON_CHOICES'), 'APP_ICON_CHOICES list must exist');
 });
 
