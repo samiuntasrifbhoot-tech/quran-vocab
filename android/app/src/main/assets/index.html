@@ -971,6 +971,16 @@
           <button class="pill-btn" style="border:1px solid var(--border); font-size:12px; background:var(--surface);" onclick="app.clearGeminiKey()">মুছুন</button>
         </div>
         <p id="gemini-key-status" style="font-size:11px; color:var(--text-muted); margin-top:8px;"></p>
+        <div style="border-top:1px solid var(--border); margin-top:14px; padding-top:12px;">
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">Backup key (Groq): console.groq.com থেকে ফ্রি key পাওয়া যায় — Gemini-র দৈনিক ফ্রি সীমা শেষ হয়ে গেলে AI Tutor এই key দিয়ে চলবে। এটিও শুধু এই ডিভাইসেই সংরক্ষিত থাকে।</p>
+          <input type="password" id="groq-api-key-input" placeholder="এখানে Groq ফ্রি key বসান (backup)" autocomplete="off" spellcheck="false"
+            style="width:100%; padding:11px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface); color:var(--text-primary); font-size:13px; margin-bottom:8px;">
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary" style="flex:1; font-size:13px; padding:10px;" onclick="app.saveGroqKey()">💾 Groq key সংরক্ষণ করুন</button>
+            <button class="pill-btn" style="border:1px solid var(--border); font-size:12px; background:var(--surface);" onclick="app.clearGroqKey()">মুছুন</button>
+          </div>
+          <p id="groq-key-status" style="font-size:11px; color:var(--text-muted); margin-top:8px;"></p>
+        </div>
       </div>
 
       <div class="card-section">
