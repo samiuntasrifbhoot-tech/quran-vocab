@@ -2302,7 +2302,9 @@ class QuranApp {
       if (stepTitle) stepTitle.textContent = 'সেশন সমাপ্তি';
       this.renderSessionSummaryCard(item);
     }
-  }
+      container.scrollTop = 0;
+    if (typeof window !== 'undefined' && window.scrollTo) { window.scrollTo(0, 0); }
+    }
 
   // Step 1: Review Card (Active Recall + Reveal + Again/Hard/Good/Easy)
   renderSessionReviewCard(word) {
