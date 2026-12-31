@@ -28,10 +28,12 @@ export function localDateStr(d = new Date()) {
 }
 
 // ---- Placement Test helpers (pure functions, unit-testable) ----
-// The test walks levels 1→20 in order and samples 5 words spread across each
-// level (100 words) so a handful of answers can judge the whole level.
-export const PLACEMENT_SAMPLE_INDICES = [5, 28, 50, 72, 95];
-export const PLACEMENT_QUESTIONS_PER_LEVEL = 5;
+// The test walks levels 1→20 in order and samples 10 words spread across
+// each level (100 words), so the verdict on the other 90 rests on a wider
+// sample than the old 5-question test.
+export const PLACEMENT_SAMPLE_INDICES = [2, 12, 22, 32, 42, 52, 62, 72, 82, 92];
+export const PLACEMENT_QUESTIONS_PER_LEVEL = 10;
+export const PLACEMENT_FIRST_REVIEW_DAYS = 7;
 
 export function samplePlacementWords(levelWords) {
   const words = Array.isArray(levelWords) ? levelWords : [];
@@ -55,7 +57,7 @@ export function samplePlacementWords(levelWords) {
 
 // Per-level verdict: >=80% correct -> 'passed', <=20% -> 'stop' (higher
 // levels assumed beyond the learner), anything between -> 'partial'.
-// For the standard 5 questions this is exactly 4-5 / 2-3 / 0-1.
+// For the standard 10 questions this is exactly 8-10 / 3-7 / 0-2.
 export function scorePlacementLevel(correctCount, totalCount) {
   const total = parseInt(totalCount, 10) || 0;
   const correct = parseInt(correctCount, 10) || 0;
@@ -92,15 +94,122 @@ export function isWordLearnedRecord(record) {
   return !!record && !!record.state && record.state !== MasteryState.NEW;
 }
 
-/** Derived progress of one lesson: { learned, total, complete }. */
-export function getLessonProgress(lessonWords, records) {
+export function lessonKey(level, lesson) {
+  return `${parseInt(level, 10) || 0}:${parseInt(lesson, 10) || 0}`;
+}
+
+/**
+ * Derived progress of one lesson. Seeing cards / having every word in a
+ * non-NEW state is NOT completion any more: complete is true only after a
+ * recorded lesson pass (first-attempt quiz >=80% and every missed word
+ * corrected on retry; see evaluateLessonResult). `learned` remains the
+ * count of words with an SRS record beyond NEW for display.
+ */
+export function getLessonProgress(lessonWords, records, completedLessons = null, level = null, lesson = null) {
   const words = Array.isArray(lessonWords) ? lessonWords : [];
   const learned = words.filter(w => isWordLearnedRecord(records ? records[w.id] : null)).length;
+  const pass = (completedLessons && level != null && lesson != null)
+    ? completedLessons[lessonKey(level, lesson)]
+    : null;
   return {
     learned,
     total: words.length,
-    complete: words.length > 0 && learned === words.length
+    complete: !!pass,
+    pass: pass || null
   };
+}
+
+/**
+ * Honest lesson verdict. checks: first-attempt items ({word,userCorrect});
+ * retries: retry items ({word,userCorrect,lessonRetryFor}). A lesson passes
+ * only with at least 80% first-attempt correct (8/10) AND every missed word
+ * answered correctly on a retry. Retry success never inflates the score.
+ */
+export function evaluateLessonResult(checks, retries = []) {
+  const first = Array.isArray(checks) ? checks.filter(it => it && it.word) : [];
+  const retryItems = Array.isArray(retries) ? retries.filter(it => it && it.word) : [];
+  const total = first.length;
+  const correct = first.filter(it => it.userCorrect).length;
+  const required = total > 0 ? Math.ceil(total * 0.8) : 0;
+  const missed = first.filter(it => !it.userCorrect).map(it => it.word);
+  const correctedIds = new Set(retryItems.filter(it => it.userCorrect).map(it => it.word.id));
+  const uncorrected = missed.filter(w => !correctedIds.has(w.id));
+  return {
+    total,
+    correct,
+    required,
+    missed,
+    uncorrected,
+    scorePassed: total > 0 && correct >= required,
+    retriesPassed: uncorrected.length === 0,
+    passed: total > 0 && correct >= required && uncorrected.length === 0
+  };
+}
+
+/**
+ * Pick cumulative-review words for a lesson: already-learned words outside
+ * the current lesson, due/weak first, then most recently reviewed. Known
+ * words stay in practice (so they are not forgotten) without being taught
+ * again as new cards.
+ */
+export function selectCumulativeReviewWords(vocabList, records, excludeIds = [], count = 5, now = Date.now()) {
+  const excluded = new Set(excludeIds || []);
+  const learned = (Array.isArray(vocabList) ? vocabList : []).filter(w =>
+    w && !excluded.has(w.id) && isWordLearnedRecord(records ? records[w.id] : null));
+  const score = (w) => {
+    const r = records[w.id] || {};
+    const due = r.due_at && r.due_at <= now ? 1 : 0;
+    const weak = (r.wrong_count || 0) >= 2 && (r.consecutive_correct || 0) < 3 ? 1 : 0;
+    return { due, weak, wrong: r.wrong_count || 0, last: r.last_reviewed_at || 0 };
+  };
+  return learned.sort((a, b) => {
+    const x = score(a); const y = score(b);
+    return (y.due - x.due) || (y.weak - x.weak) || (y.wrong - x.wrong) || (y.last - x.last);
+  }).slice(0, Math.max(0, parseInt(count, 10) || 0));
+}
+
+// Words learners routinely confuse. IDs are used (not spellings) so
+// shadda/diacritic ordering in the dataset can never break the pairing.
+export const CONFUSABLE_GROUPS = [
+  ['QCV-0015', 'QCV-0016'],                 // إِلَى / إِلَّا
+  ['QCV-0006', 'QCV-0017', 'QCV-0018', 'QCV-0026'], // إِنَّ / إِنْ / أَنْ / أَنَّ
+  ['QCV-0008', 'QCV-0025', 'QCV-0062'],     // لَا / لَمْ / لَنْ
+  ['QCV-0002', 'QCV-0022'],                 // مِنْ / عَنْ
+  ['QCV-0068', 'QCV-0069', 'QCV-0070'],     // هُوَ / هِيَ / هُمْ
+  ['QCV-0049', 'QCV-0050'],                 // شَاءَ / شَيْء
+  ['QCV-0052', 'QCV-0016'],                 // دُونَ / إِلَّا
+  ['QCV-0354', 'QCV-1815'],                 // عَصًا (staff) / عَصَىٰ (disobeyed)
+  ['QCV-0382', 'QCV-0469']                  // نَعَم (livestock) / أَنْعَمَ (favoured)
+];
+
+export function confusableWordIds(wordId) {
+  const out = [];
+  for (const group of CONFUSABLE_GROUPS) {
+    if (group.includes(wordId)) {
+      for (const id of group) if (id !== wordId && !out.includes(id)) out.push(id);
+    }
+  }
+  return out;
+}
+
+const POS_BN = {
+  N: 'বিশেষ্য', V: 'ক্রিয়া', P: 'অব্যয়', CONJ: 'সংযোজক অব্যয়', PRON: 'সর্বনাম',
+  REL: 'সম্বন্ধসূচক শব্দ', DEM: 'নির্দেশক শব্দ', ACC: 'তাগিদসূচক অব্যয়',
+  SUB: 'অধীন বাক্যাংশের অব্যয়', RES: 'ব্যতিক্রমসূচক অব্যয়', NEG: 'নিষেধসূচক অব্যয়',
+  INTG: 'প্রশ্নসূচক অব্যয়', FUT: 'ভবিষ্যৎসূচক অব্যয়', ADJ: 'বিশেষণ', ADV: 'ক্রিয়া-বিশেষণ'
+};
+
+/** Bengali-first explanation for every word; English stays secondary. */
+export function getBengaliExplanation(word) {
+  if (!word) return '';
+  if (word.short_explanation_bn) return word.short_explanation_bn;
+  const meaning = word.primary_meaning_bn || 'অর্থটি কার্ডে দেওয়া আছে';
+  const pos = (word.lemma_ar || '').includes(' ') ? 'বাক্যাংশ' : (POS_BN[word.pos] || word.word_type || 'শব্দ');
+  const root = word.root ? ` মূলধাতু ${word.root} — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন।` : '';
+  const freq = word.frequency_tokens
+    ? ` কুরআনে প্রায় ${word.frequency_tokens} বার এসেছে।`
+    : '';
+  return `${word.lemma_ar} একটি ${pos}; মূল অর্থ: ${meaning}।${root}${freq} আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।`;
 }
 
 /** All words of `vocabList` that are already learned (practice-hub pool). */
@@ -170,6 +279,10 @@ export function pickDistractorWords(targetWord, vocabList, count = 3, rng = Math
     }
   };
 
+  const confusableIds = new Set(confusableWordIds(targetWord.id));
+  if (confusableIds.size > 0) {
+    takeFrom(vocabList.filter(w => confusableIds.has(w.id)));
+  }
   if (targetWord.root) {
     takeFrom(vocabList.filter(w => w.root && w.root === targetWord.root));
   }
@@ -428,6 +541,7 @@ export class SRSEngine {
     this.lastActiveDate = null;
     this.currentDay = 1;
     this.completedDays = {}; // day_number -> { completedAt, stats }
+    this.completedLessons = {}; // 'level:lesson' -> { completedAt, correct, total } (honest quiz pass only)
     this.isInitialized = false;
     this._hasLocalSettings = false;
     this._pendingSavePromise = Promise.resolve();
@@ -486,6 +600,7 @@ export class SRSEngine {
         this.lastActiveDate = parsed.lastActiveDate || null;
         this.currentDay = Math.min(90, Math.max(1, parsed.currentDay || 1));
         this.completedDays = parsed.completedDays || {};
+        this.completedLessons = parsed.completedLessons || {};
       }
 
       const settingsKeysToTry = [
@@ -607,6 +722,9 @@ export class SRSEngine {
           if (cand.completedDays && typeof cand.completedDays === 'object') {
             this.completedDays = { ...cand.completedDays, ...this.completedDays };
           }
+          if (cand.completedLessons && typeof cand.completedLessons === 'object') {
+            this.completedLessons = { ...cand.completedLessons, ...this.completedLessons };
+          }
         }
         restoredFromIdb = true;
       }
@@ -655,6 +773,7 @@ export class SRSEngine {
       lastActiveDate: this.lastActiveDate,
       currentDay: this.currentDay,
       completedDays: this.completedDays,
+      completedLessons: this.completedLessons,
       settings: this.settings,
       savedAt: new Date().toISOString()
     };
@@ -790,6 +909,9 @@ export class SRSEngine {
         if (candidateMeta.completedDays && typeof candidateMeta.completedDays === 'object') {
           this.completedDays = { ...candidateMeta.completedDays, ...this.completedDays };
         }
+        if (candidateMeta.completedLessons && typeof candidateMeta.completedLessons === 'object') {
+          this.completedLessons = { ...candidateMeta.completedLessons, ...this.completedLessons };
+        }
         if (candidateMeta.settings && typeof candidateMeta.settings === 'object') {
           this.settings = { ...this.settings, ...candidateMeta.settings };
         }
@@ -854,6 +976,21 @@ export class SRSEngine {
   isDayCompleted(day) {
     const d = parseInt(day, 10);
     return !!this.completedDays[d];
+  }
+
+  markLessonPassed(level, lesson, result = {}) {
+    this.completedLessons[lessonKey(level, lesson)] = {
+      completedAt: Date.now(),
+      dateStr: localDateStr(),
+      correct: result.correct || 0,
+      total: result.total || 0
+    };
+    this.recordActivity();
+    this.saveState();
+  }
+
+  isLessonPassed(level, lesson) {
+    return !!this.completedLessons[lessonKey(level, lesson)];
   }
 
   getRecord(wordId) {
@@ -1236,27 +1373,38 @@ export class SRSEngine {
   }
 
   /**
-   * Mark ONE word as already-known (used by the Placement Test). Produces
-   * exactly the record shape the library tick (toggleWordLearned) produces
-   * for a known word — MASTERED, 60-day interval, due in 60 days — but
-   * WITHOUT toggle semantics: a word that is not NEW is never touched
-   * (never downgraded, never re-marked). Does NOT save by itself; callers
-   * marking many words should use markWordsKnown(). Returns true only if
-   * the word was newly marked by this call.
+   * Mark ONE word as placement-known (used by the Placement Test).
+   * Placement evidence is weaker than real reviews, so the word is only
+   * FAMILIAR (পরিচিত), never MASTERED, and its first review comes in
+   * 7 days — not 60 — so a wrongly-assumed word surfaces quickly; failing
+   * that review drops it to LEARNING and normal teaching takes over.
+   * A record earned through real reviews is never touched. The one
+   * exception is an old-style placement/library mark (MASTERED, 60-day
+   * interval, zero real reps): re-taking placement converts it to the
+   * new familiar/7-day shape. Does NOT save by itself; callers marking
+   * many words should use markWordsKnown(). Returns true only if this
+   * call newly marked or converted the word.
    */
   markWordKnown(wordId) {
-    if (!this.isWordNew(wordId)) return false;
+    const existing = this.records[wordId];
+    const isNew = !existing || existing.state === MasteryState.NEW;
+    const isOldPlacementMark = !!existing
+      && existing.state === MasteryState.MASTERED
+      && (existing.reps || 0) === 0
+      && (existing.interval || 0) >= 60;
+    if (!isNew && !isOldPlacementMark) return false;
     const r = this.getRecord(wordId);
     const now = Date.now();
-    r.state = MasteryState.MASTERED;
-    r.interval = 60;
-    r.stability = 60; // FSRS: known-word stability matches the 60d interval
+    r.state = MasteryState.FAMILIAR;
+    r.interval = PLACEMENT_FIRST_REVIEW_DAYS;
+    r.stability = PLACEMENT_FIRST_REVIEW_DAYS;
     r.difficulty = 5;
-    r.consecutive_correct = Math.max(3, (r.consecutive_correct || 0) + 1);
-    r.correct_count = (r.correct_count || 0) + 1;
+    r.consecutive_correct = Math.max(2, r.consecutive_correct || 0);
+    if (isNew) r.correct_count = (r.correct_count || 0) + 1;
+    r.placement_familiar = true;
     r.last_reviewed_at = now;
     r.last_review_at = now;
-    r.due_at = now + 60 * 24 * 60 * 60 * 1000;
+    r.due_at = now + PLACEMENT_FIRST_REVIEW_DAYS * 24 * 60 * 60 * 1000;
     return true;
   }
 
@@ -1363,6 +1511,7 @@ export class SRSEngine {
       lastActiveDate: this.lastActiveDate,
       currentDay: this.currentDay,
       completedDays: this.completedDays,
+      completedLessons: this.completedLessons,
       settings: this.settings,
       exportedAt: new Date().toISOString()
     }, null, 2);
@@ -1393,6 +1542,9 @@ export class SRSEngine {
       if (data.completedDays && typeof data.completedDays === 'object') {
         this.completedDays = { ...this.completedDays, ...data.completedDays };
       }
+      if (data.completedLessons && typeof data.completedLessons === 'object') {
+        this.completedLessons = { ...this.completedLessons, ...data.completedLessons };
+      }
       if (data.settings) this.settings = { ...this.settings, ...data.settings };
       this.saveState();
       return true;
@@ -1408,6 +1560,7 @@ export class SRSEngine {
     this.streak = 1;
     this.currentDay = 1;
     this.completedDays = {};
+    this.completedLessons = {};
     this.lastActiveDate = localDateStr();
     this.saveState(true);
   }
