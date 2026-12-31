@@ -581,7 +581,7 @@ global.localStorage = {
   clear() { this._data = {}; }
 };
 
-const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability, getLessonsForLevel, getLessonProgress, getLearnedWords, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, isEstablishedRecord, countNewWordsIntroducedOn, DAILY_NEW_WORD_BUDGET, localDateStr, orderPracticeWords, LESSON_SIZE } = await import('../js/srs.js');
+const { SRSEngine, MasteryState, FSRS_WEIGHTS, fsrsInitialStability, fsrsInitialDifficulty, fsrsIntervalDays, fsrsRetrievability, getLessonsForLevel, getLessonProgress, getLearnedWords, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, isEstablishedRecord, countNewWordsIntroducedOn, DAILY_NEW_WORD_BUDGET, localDateStr, orderPracticeWords, LESSON_SIZE, evaluateLessonResult, selectCumulativeReviewWords, confusableWordIds, getBengaliExplanation, lessonKey, samplePlacementWords, scorePlacementLevel, PLACEMENT_QUESTIONS_PER_LEVEL, PLACEMENT_FIRST_REVIEW_DAYS } = await import('../js/srs.js');
 
 runTest('Scenario 1: Completing a normal review must NOT advance curriculum day', () => {
   const srs = new SRSEngine();
@@ -799,17 +799,19 @@ runTest('FSRS: Good review after a real gap grows stability and interval', () =>
   assert.ok(rec.difficulty >= 1 && rec.difficulty <= 10, 'difficulty stays within 1..10');
 });
 
-runTest('FSRS: lapse on a known (markWordKnown) card shrinks stability sharply', () => {
+runTest('FSRS: lapse on a placement-familiar (markWordKnown) card drops it to LEARNING', () => {
   const srs = new SRSEngine();
   srs.markWordKnown('FSRS_KNOWN');
   const rec = srs.records['FSRS_KNOWN'];
-  assert.strictEqual(rec.stability, 60, 'markWordKnown must stamp stability 60');
+  assert.strictEqual(rec.state, MasteryState.FAMILIAR, 'placement marks FAMILIAR, never MASTERED');
+  assert.strictEqual(rec.stability, 7, 'markWordKnown must stamp stability 7');
+  assert.strictEqual(rec.interval, 7, 'first placement review must be in 7 days');
   assert.strictEqual(rec.difficulty, 5, 'markWordKnown must stamp difficulty 5');
-  // 60 days later the learner fails it
-  rec.last_reviewed_at = Date.now() - 60 * 24 * 60 * 60 * 1000;
+  // 7 days later the learner fails it
+  rec.last_reviewed_at = Date.now() - 7 * 24 * 60 * 60 * 1000;
   rec.last_review_at = rec.last_reviewed_at;
   srs.rateWord('FSRS_KNOWN', 0);
-  assert.ok(rec.stability < 15, `post-lapse stability must collapse, got ${rec.stability}`);
+  assert.ok(rec.stability < 7, `post-lapse stability must shrink, got ${rec.stability}`);
   assert.strictEqual(rec.state, MasteryState.LEARNING, 'lapsed known word must regress to LEARNING');
 });
 
@@ -1113,13 +1115,15 @@ runTest('Lesson mapping: every level yields exactly 10 lessons x 10 words in exi
   }
 });
 
-runTest('Lesson progress: all-known lesson reports complete; partial counts correctly; NEW record does not count', () => {
+runTest('Lesson progress: all-known is NOT complete without a recorded quiz pass; partial counts correctly; NEW record does not count', () => {
   const lessonWords = Array.from({ length: 10 }, (_, i) => ({ id: `QCV-T${i}` }));
   const records = {};
   lessonWords.forEach(w => { records[w.id] = { word_id: w.id, state: 'MASTERED' }; });
   let p = getLessonProgress(lessonWords, records);
   assert.strictEqual(p.learned, 10);
-  assert.strictEqual(p.complete, true, 'a lesson whose words are all known must report complete');
+  assert.strictEqual(p.complete, false, 'all-known without a quiz pass must NOT report complete (honest progress)');
+  p = getLessonProgress(lessonWords, records, { [lessonKey(1, 1)]: { correct: 9, total: 10 } }, 1, 1);
+  assert.strictEqual(p.complete, true, 'a recorded lesson pass reports complete');
 
   delete records['QCV-T7'];
   delete records['QCV-T8'];
@@ -1382,6 +1386,158 @@ runTest('v1.5.1 wiring: daily session queues due reviews before new words; quiz 
   assert.ok(appJs.includes('আজকের নতুন শব্দ শেষ ✓ — এখন শুধু রিভিউ'),
     'the home mission card must announce reviews-only mode once today\'s new words are done');
 });
+
+// ----------------------------------------------------
+// TEST GROUP 18: 2026-12-31 Audit Fixes (honest pass, cumulative, confusables, data)
+// ----------------------------------------------------
+console.log('\n📁 18. Audit Fixes — Honest Lesson Pass, Cumulative Review, Data:');
+
+runTest('Lesson pass rule: >=8/10 first attempt AND every miss corrected on retry', () => {
+  const mk = (n, correctIds) => Array.from({ length: n }, (_, i) => ({
+    word: { id: `W${i}` }, userCorrect: correctIds.includes(i)
+  }));
+  // 8/10 with both misses corrected -> pass
+  let r = evaluateLessonResult(mk(10, [0,1,2,3,4,5,6,7]),
+    [{ word: { id: 'W8' }, userCorrect: true }, { word: { id: 'W9' }, userCorrect: true }]);
+  assert.strictEqual(r.passed, true); assert.strictEqual(r.required, 8);
+  // 8/10 but one miss never corrected -> fail
+  r = evaluateLessonResult(mk(10, [0,1,2,3,4,5,6,7]),
+    [{ word: { id: 'W8' }, userCorrect: true }, { word: { id: 'W9' }, userCorrect: false }]);
+  assert.strictEqual(r.passed, false); assert.strictEqual(r.uncorrected.length, 1);
+  // 7/10 even with all retries corrected -> fail (retry never inflates score)
+  r = evaluateLessonResult(mk(10, [0,1,2,3,4,5,6]),
+    [7,8,9].map(i => ({ word: { id: `W${i}` }, userCorrect: true })));
+  assert.strictEqual(r.passed, false); assert.strictEqual(r.correct, 7);
+  // 10/10 -> pass with no retries
+  assert.strictEqual(evaluateLessonResult(mk(10, [0,1,2,3,4,5,6,7,8,9]), []).passed, true);
+});
+
+runTest('Cumulative review picks learned words outside the lesson, due/weak first', () => {
+  const vocab = Array.from({ length: 20 }, (_, i) => ({ id: `W${i}` }));
+  const now = 1000000000000;
+  const records = {};
+  for (let i = 0; i < 10; i++) records[`W${i}`] = { state: 'FAMILIAR', due_at: now + 86400000, wrong_count: 0, last_reviewed_at: now };
+  records.W3 = { state: 'LEARNING', due_at: now - 1000, wrong_count: 4, consecutive_correct: 0, last_reviewed_at: now };
+  const picked = selectCumulativeReviewWords(vocab, records, vocab.slice(10).map(w => w.id), 5, now);
+  assert.strictEqual(picked.length, 5);
+  assert.strictEqual(picked[0].id, 'W3', 'due+weak word must come first');
+  assert.ok(picked.every(w => Number(w.id.slice(1)) < 10), 'only learned words outside the lesson');
+});
+
+runTest('Confusable pairs are forced into quiz options (ila/illa, inna/in/an/anna)', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  const byId = Object.fromEntries(vocab.map(w => [w.id, w]));
+  assert.ok(confusableWordIds('QCV-0015').includes('QCV-0016'));
+  const ds = pickDistractorWords(byId['QCV-0015'], vocab, 3, () => 0);
+  assert.ok(ds.some(d => d.id === 'QCV-0016'), 'إِلَى quiz must offer إِلَّا as an option');
+  const ds2 = pickDistractorWords(byId['QCV-0006'], vocab, 3, () => 0);
+  assert.ok(ds2.some(d => ['QCV-0017', 'QCV-0018', 'QCV-0026'].includes(d.id)),
+    'إِنَّ quiz must offer a confusable particle');
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  assert.ok(appJs.includes("confusableWordIds(targetWord.id).length > 0"),
+    'generateQuizOptions must force hard options for confusable words');
+});
+
+runTest('Lesson wiring: known words get no card, cumulative + bn->ar/listening present, summary gates pass', () => {
+  const appJs = fs.readFileSync(path.join(rootDir, 'js', 'app.js'), 'utf8');
+  const start = appJs.indexOf('\n  startLessonSession(levelNum, lessonIndex) {');
+  const end = appJs.indexOf('\n  // ================= 3. REVIEW SCREEN', start);
+  const fn = appJs.slice(start, end);
+  assert.ok(fn.includes('selectCumulativeReviewWords'), 'lesson must include cumulative review');
+  assert.ok(fn.includes('newWords.forEach'), 'cards only for new words');
+  assert.ok(fn.includes("'bn_to_ar'") && fn.includes("'listening'") && fn.includes("'context_ayah'"), 'lesson must practise bn->ar, listening and in-ayah');
+  assert.ok(fn.includes('knownPractice'), 'known lesson words practise in the check');
+  assert.ok(appJs.includes('evaluateLessonResult(checks, retries)'), 'summary must use the honest pass rule');
+  assert.ok(appJs.includes('markLessonPassed'), 'a pass must be recorded');
+  assert.ok(appJs.includes('পরের লেসন ▸'), 'summary must offer the next lesson');
+  assert.ok(appJs.includes('যেসব শব্দে ভুল হয়েছে'), 'summary must list missed words');
+  assert.ok(appJs.includes('skipKnownNewWord'), 'new card must offer the already-known check');
+  assert.ok(!appJs.includes('r.state = MasteryState.LEARNING;\n        r.interval = 1;'),
+    'viewing a card must not mark the word LEARNING');
+  assert.ok(appJs.includes('this.srs.rateWord(word.id, 2); // Good'),
+    'correct quiz answers must rate FSRS Good');
+});
+
+runTest('Data fixes: Bengali explanation everywhere, corrected examples/forms/transliteration', () => {
+  const vocab = JSON.parse(fs.readFileSync(path.join(rootDir, 'data', 'vocabulary.json'), 'utf8'));
+  const byId = Object.fromEntries(vocab.map(w => [w.id, w]));
+  assert.ok(vocab.every(w => w.short_explanation_bn && /[\u0980-\u09FF]/.test(w.short_explanation_bn)),
+    'every word must carry a Bengali explanation');
+  assert.strictEqual(byId['QCV-0015'].transliteration, 'ila');
+  assert.strictEqual(byId['QCV-0016'].transliteration, 'illa');
+  assert.strictEqual(byId['QCV-0006'].transliteration, 'inna');
+  assert.strictEqual(byId['QCV-0018'].example_references[0].matched_form_ar, 'أَن');
+  assert.strictEqual(byId['QCV-0026'].example_references[0].matched_form_ar, 'أَنَّ');
+  assert.strictEqual(byId['QCV-0028'].example_references[0].matched_form_ar, 'عَلِمَ');
+  assert.strictEqual(byId['QCV-0013'].primary_meaning_bn, 'বলল');
+  assert.ok(!byId['QCV-0013'].morphology.common_forms.includes('قَالُ'), 'truncated form قَالُ must be gone');
+  assert.strictEqual(byId['QCV-0354'].pos, 'N', 'عَصًا (staff) is a noun');
+  assert.ok(!byId['QCV-0354'].morphology.common_forms.includes('يَعْصِ'), 'verb forms must not sit on the staff noun');
+  assert.ok(vocab.every(w => !(w.morphology?.common_forms || []).some(f => /[\[\]]/.test(f))),
+    'no bracket artifacts in common forms');
+  assert.ok(getBengaliExplanation(byId['QCV-0015']).includes('ইলা'));
+});
+
+
+
+// ----------------------------------------------------
+// TEST GROUP 19: Placement v2 (10 questions, familiar + 7-day review)
+// ----------------------------------------------------
+console.log('\n📁 19. Placement v2 — 10 Questions, Familiar, 7-Day Review:');
+
+runTest('Placement samples 10 spread-out words per level', () => {
+  assert.strictEqual(PLACEMENT_QUESTIONS_PER_LEVEL, 10);
+  const levelWords = Array.from({ length: 100 }, (_, i) => ({ id: `W${i}` }));
+  const sampled = samplePlacementWords(levelWords);
+  assert.strictEqual(sampled.length, 10);
+  assert.strictEqual(new Set(sampled.map(w => w.id)).size, 10, 'sampled words must be distinct');
+  const idx = sampled.map(w => Number(w.id.slice(1)));
+  assert.ok(Math.min(...idx) < 20 && Math.max(...idx) > 80, 'sample must spread across the level');
+});
+
+runTest('Placement verdicts on 10 questions: 8-10 pass, 3-7 partial, 0-2 stop', () => {
+  assert.strictEqual(scorePlacementLevel(10, 10), 'passed');
+  assert.strictEqual(scorePlacementLevel(8, 10), 'passed');
+  assert.strictEqual(scorePlacementLevel(7, 10), 'partial');
+  assert.strictEqual(scorePlacementLevel(3, 10), 'partial');
+  assert.strictEqual(scorePlacementLevel(2, 10), 'stop');
+  assert.strictEqual(scorePlacementLevel(0, 10), 'stop');
+});
+
+runTest('Placement mark is FAMILIAR with first review in 7 days, never MASTERED/60d', () => {
+  const srs = new SRSEngine();
+  const before = Date.now();
+  assert.strictEqual(srs.markWordKnown('PLACE_NEW'), true);
+  const rec = srs.records['PLACE_NEW'];
+  assert.strictEqual(rec.state, MasteryState.FAMILIAR);
+  assert.strictEqual(PLACEMENT_FIRST_REVIEW_DAYS, 7);
+  assert.strictEqual(rec.interval, 7);
+  const dueDays = (rec.due_at - before) / 86400000;
+  assert.ok(dueDays > 6.9 && dueDays < 7.1, `due must be ~7 days out, got ${dueDays}`);
+  // Failing that first review starts normal teaching (LEARNING, due soon)
+  rec.last_reviewed_at = Date.now() - 7 * 86400000;
+  rec.last_review_at = rec.last_reviewed_at;
+  srs.rateWord('PLACE_NEW', 0);
+  assert.strictEqual(rec.state, MasteryState.LEARNING);
+  assert.ok(rec.due_at - Date.now() <= 12 * 3600000 + 60000, 'failed word resurfaces within 12h');
+});
+
+runTest('Placement re-take converts old MASTERED/60d marks but never touches earned records', () => {
+  const srs = new SRSEngine();
+  // Old-style placement mark: MASTERED, 60d, zero real reps
+  const old = srs.getRecord('PLACE_OLD');
+  old.state = MasteryState.MASTERED; old.interval = 60; old.stability = 60; old.reps = 0;
+  assert.strictEqual(srs.markWordKnown('PLACE_OLD'), true);
+  assert.strictEqual(old.state, MasteryState.FAMILIAR);
+  assert.strictEqual(old.interval, 7);
+  // Earned record (real reps) must be left exactly as it is
+  const earned = srs.getRecord('PLACE_EARNED');
+  earned.state = MasteryState.STRONG; earned.interval = 30; earned.stability = 30; earned.reps = 6;
+  assert.strictEqual(srs.markWordKnown('PLACE_EARNED'), false);
+  assert.strictEqual(earned.state, MasteryState.STRONG);
+  assert.strictEqual(earned.interval, 30);
+});
+
 
 console.log('\n====================================================');
 console.log(`📊 TEST SUMMARY: ${passedTests} / ${totalTests} PASSED (${failedTests} FAILED)`);
