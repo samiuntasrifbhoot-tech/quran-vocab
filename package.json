@@ -11,7 +11,8 @@
     "check:sync": "node scripts/verify-sync.js",
     "audit:data": "node scripts/audit-datasets.js",
     "sync:android": "node scripts/sync-android-assets.js && node scripts/verify-sync.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "fix:data": "node scripts/fix-vocabulary-audit.js"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
