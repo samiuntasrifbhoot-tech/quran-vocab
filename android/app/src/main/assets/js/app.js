@@ -1,4 +1,4 @@
-import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
+import { SRSEngine, MasteryState, samplePlacementWords, scorePlacementLevel, getLessonsForLevel, getLessonProgress, evaluateLessonResult, selectCumulativeReviewWords, confusableWordIds, getBengaliExplanation, pickDistractorWords, pickEasyDistractorWords, getQuizDifficulty, orderPracticeWords, FREE_PRACTICE_SESSION_SIZE } from './srs.js';
 import { offlineStorage } from './storage.js';
 import { getGeminiApiKey, saveGeminiApiKey, getGroqApiKey, saveGroqApiKey, fetchTutorExplanationChain } from './tutor.js';
 
@@ -288,6 +288,13 @@ class QuranApp {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  displayTransliteration(word) {
+    if (!word) return '';
+    return word.pronunciation_bn
+      ? `${word.pronunciation_bn} (${word.transliteration})`
+      : (word.transliteration || '');
   }
 
   showToast(message, type = 'success', duration = 3200) {
@@ -1740,7 +1747,7 @@ class QuranApp {
       list.innerHTML = `<div style="font-size:13px; color:var(--text-muted); padding:10px 2px;">এই লেভেলের শব্দ এখনো লোড হয়নি।</div>`;
     } else {
       list.innerHTML = lessons.map((lessonWords, idx) => {
-        const p = getLessonProgress(lessonWords, this.srs.records);
+        const p = getLessonProgress(lessonWords, this.srs.records, this.srs.completedLessons, levelNum, idx + 1);
         const first = lessonWords[0];
         const last = lessonWords[lessonWords.length - 1];
         return `
@@ -1777,24 +1784,88 @@ class QuranApp {
     this.sessionStepIndex = 0;
     this.sessionStats = { newCount: 0, reviewCount: 0, quizCorrect: 0, quizTotal: 0 };
 
-    // 1) Learn cards only for words not learned yet (known words already
-    //    count toward this lesson's progress).
-    lessonWords.forEach(w => {
+    const isKnown = (w) => {
       const r = this.srs.records[w.id];
-      if (!r || r.state === MasteryState.NEW) {
-        this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: `লেসন ${lessonIndex + 1} • নতুন শব্দ` });
-      }
-    });
+      return !!r && r.state !== MasteryState.NEW;
+    };
+    const newWords = lessonWords.filter(w => !isKnown(w));
+    const knownWords = lessonWords.filter(isKnown);
 
-    // 2) Short check: one meaning MCQ per lesson word (confusable options).
-    lessonWords.forEach(w => {
+    // 1) Cumulative review first: up to 5 already-learned words from outside
+    //    this lesson (due/weak first). Known words keep being practised so
+    //    they are not forgotten, in mixed directions incl. listening.
+    const cumulative = selectCumulativeReviewWords(
+      this.vocab, this.srs.records, lessonWords.map(w => w.id), 5);
+    const cumulativeTypes = ['bn_to_ar', 'listening', 'ar_to_bn', 'listening_ar', 'bn_to_ar'];
+    cumulative.forEach((w, idx) => {
+      const qType = cumulativeTypes[idx % cumulativeTypes.length];
       this.sessionQueue.push({
         type: 'active_recall',
         word: w,
-        qType: 'ar_to_bn',
+        qType,
+        cumulativeReview: true,
+        stageLabel: `লেসন ${lessonIndex + 1} • পুরনো শব্দের ঝালাই`,
+        ...this.generateQuizOptions(w, qType, 'hard')
+      });
+    });
+
+    // 2) Learn cards ONLY for genuinely new words. Already-known lesson
+    //    words get no card again — they are practised in the check below.
+    newWords.forEach(w => {
+      this.sessionQueue.push({ type: 'new_word', word: w, stageLabel: `লেসন ${lessonIndex + 1} • নতুন শব্দ` });
+    });
+
+    // 3) Lesson check: one first-attempt question per lesson word. New words
+    //    start ar→bn; known words practise bn→ar / listening / in-ayah (harder, and
+    //    confusable neighbours are forced into the options). This check is
+    //    what the honest >=8/10 pass rule is scored on.
+    let knownIdx = 0;
+    lessonWords.forEach(w => {
+      const known = isKnown(w);
+      // Known words rotate through the harder directions: bn→ar,
+      // listening, and recognising the word inside a real ayah
+      // (context_ayah, when a verse is available for that word).
+      let qType = 'ar_to_bn';
+      let verseFields = {};
+      if (known) {
+        const slot = knownIdx++ % 3;
+        qType = slot === 0 ? 'bn_to_ar' : (slot === 1 ? 'listening' : 'context_ayah');
+        if (qType === 'context_ayah') {
+          const ref = (w.example_references || [])[0];
+          const verse = ref ? this.quranVerses[`${ref.surah}:${ref.ayah}`] : null;
+          if (verse) {
+            verseFields = { ref, verseKey: `${ref.surah}:${ref.ayah}`, verse };
+          } else {
+            qType = 'bn_to_ar'; // no verse loaded for this word — fall back
+          }
+        }
+      }
+      this.sessionQueue.push({
+        type: 'active_recall',
+        word: w,
+        qType,
+        ...verseFields,
         lessonCheck: true,
-        stageLabel: `লেসন ${lessonIndex + 1} • যাচাই`,
-        ...this.generateQuizOptions(w, 'ar_to_bn')
+        knownPractice: known,
+        stageLabel: `লেসন ${lessonIndex + 1} • ${known ? 'জানা শব্দের প্র্যাকটিস' : 'যাচাই'}`,
+        ...this.generateQuizOptions(w, qType, known ? 'hard' : undefined)
+      });
+    });
+
+    // 4) Reinforcement for new words in the other directions (not scored
+    //    toward the 8/10 check): bn→ar and listening.
+    newWords.slice(0, 3).forEach(w => {
+      this.sessionQueue.push({
+        type: 'active_recall', word: w, qType: 'bn_to_ar', reinforcement: true,
+        stageLabel: `লেসন ${lessonIndex + 1} • অর্থ থেকে আরবি`,
+        ...this.generateQuizOptions(w, 'bn_to_ar')
+      });
+    });
+    newWords.slice(3, 5).forEach(w => {
+      this.sessionQueue.push({
+        type: 'active_recall', word: w, qType: 'listening', reinforcement: true,
+        stageLabel: `লেসন ${lessonIndex + 1} • শুনে চেনা`,
+        ...this.generateQuizOptions(w, 'listening')
       });
     });
 
@@ -2302,7 +2373,9 @@ class QuranApp {
       if (stepTitle) stepTitle.textContent = 'সেশন সমাপ্তি';
       this.renderSessionSummaryCard(item);
     }
-  }
+      container.scrollTop = 0;
+    if (typeof window !== 'undefined' && window.scrollTo) { window.scrollTo(0, 0); }
+    }
 
   // Step 1: Review Card (Active Recall + Reveal + Again/Hard/Good/Easy)
   renderSessionReviewCard(word) {
@@ -2313,7 +2386,7 @@ class QuranApp {
       <div class="session-step-card">
         <span class="session-step-label">স্মৃতি যাচাই (পূর্ববর্তী পড়া শব্দ)</span>
         <div class="flashcard-ar">${word.lemma_ar}</div>
-        ${this.srs.settings.transliteration ? `<div class="flashcard-translit">${word.transliteration}</div>` : ''}
+        ${this.srs.settings.transliteration ? `<div class="flashcard-translit">${this.displayTransliteration(word)}</div>` : ''}
 
         <div id="session-reveal-box" style="display:none; margin-top:16px; border-top:1px solid var(--border); padding-top:16px;">
           <div class="fc-meaning-bn">${word.primary_meaning_bn}</div>
@@ -2492,7 +2565,7 @@ class QuranApp {
       ? word.morphology.common_forms.slice(0, 5)
       : [];
 
-    if (!word.root && siblings.length === 0 && commonForms.length === 0 && !word.short_explanation_en) {
+    if (!word.root && siblings.length === 0 && commonForms.length === 0 && !getBengaliExplanation(word)) {
       return '';
     }
 
@@ -2503,7 +2576,7 @@ class QuranApp {
         </div>
         ${word.root ? `<div class="memory-cue-row"><strong>মূলধাতু (Root):</strong> <span style="font-family:'Amiri',serif; font-size:17px; color:var(--gold); font-weight:700;">${word.root}</span> — একই মূলধাতু দিয়ে কুরআনে সংশ্লিষ্ট আরও অর্থ তৈরি হয়।</div>` : ''}
         ${commonForms.length > 0 ? `<div class="memory-cue-row"><strong>কুরআনে প্রচলিত রূপ:</strong> <span style="font-family:'Amiri',serif; font-size:16px; color:var(--primary);">${commonForms.join(' ، ')}</span></div>` : ''}
-        ${word.short_explanation_en ? `<div class="memory-cue-row" style="font-size:12px; opacity:0.9;"><strong>ব্যবহারিক নোট:</strong> ${this.escapeHtml(word.short_explanation_en)}</div>` : ''}
+        ${getBengaliExplanation(word) ? `<div class="memory-cue-row" style="font-size:12px; opacity:0.9;"><strong>বাংলায় ব্যাখ্যা:</strong> ${this.escapeHtml(getBengaliExplanation(word))}</div>` : ''}
         ${siblings.length > 0 ? `
           <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; font-weight:700;">একই পরিবারের শব্দ (যেকোনোটিতে ট্যাপ করলে বিস্তারিত খুলবে):</div>
           <div class="memory-siblings-row">
@@ -2616,7 +2689,7 @@ class QuranApp {
           </button>
         </div>
 
-        ${this.srs.settings.transliteration ? `<div class="flashcard-translit" style="font-size:16px; margin-bottom:8px;">${word.transliteration}</div>` : ''}
+        ${this.srs.settings.transliteration ? `<div class="flashcard-translit" style="font-size:16px; margin-bottom:8px;">${this.displayTransliteration(word)}</div>` : ''}
 
         <div style="display:flex; justify-content:center; gap:8px; margin-bottom:12px;">
           <span class="word-badge">${word.pos} (${word.word_type || 'শব্দ'})</span>
@@ -2775,7 +2848,7 @@ class QuranApp {
         <div class="fc-meaning-en" style="font-size:14px; color:var(--text-secondary); margin-top:2px;">${word.primary_meaning_en}</div>
         <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
           <span class="word-badge">${word.pos} (${word.word_type || 'শব্দ'})</span>
-          ${this.srs.settings.transliteration && word.transliteration ? `<span class="word-badge">উচ্চারণ: ${word.transliteration}</span>` : ''}
+          ${this.srs.settings.transliteration && word.transliteration ? `<span class="word-badge">উচ্চারণ: ${this.displayTransliteration(word)}</span>` : ''}
           <span class="word-badge">অক্ষর সংখ্যা: ${letters.length}</span>
         </div>
 
@@ -2887,7 +2960,7 @@ class QuranApp {
           </button>
         </div>
 
-        ${this.srs.settings.transliteration ? `<div class="ar-translit" style="font-size:16px; margin-bottom:10px;">${word.transliteration}</div>` : ''}
+        ${this.srs.settings.transliteration ? `<div class="ar-translit" style="font-size:16px; margin-bottom:10px;">${this.displayTransliteration(word)}</div>` : ''}
 
         <div style="background:var(--surface-alt); border-radius:var(--radius-lg); padding:16px; margin:12px 0;">
           <div class="word-bn-title" style="font-size:22px; margin-bottom:4px;">${word.primary_meaning_bn}</div>
@@ -2904,6 +2977,10 @@ class QuranApp {
         <button class="btn-primary" style="margin-top:14px;" onclick="app.confirmLearnedNewWord()">
           ✓ বুঝেছি / মনে রাখব (পরবর্তী ধাপ)
         </button>
+        <button class="pill-btn" style="margin-top:10px; width:100%; border:1px dashed var(--border); padding:12px;" onclick="app.skipKnownNewWord()">
+          আগে থেকেই জানি — কার্ড বাদ দিয়ে কুইজে যাচাই করুন
+        </button>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:8px;">কার্ড দেখলেই শেখা ধরা হবে না; কুইজে ঠিক উত্তরেই অগ্রগতি গোনা হবে।</div>
       </div>
     `;
   }
@@ -2911,15 +2988,22 @@ class QuranApp {
   confirmLearnedNewWord() {
     const item = this.sessionQueue[this.sessionStepIndex];
     if (item && item.word) {
-      // Mark as learning in SRS
-      const r = this.srs.getRecord(item.word.id);
-      if (r.state === MasteryState.NEW) {
-        r.state = MasteryState.LEARNING;
-        r.interval = 1;
-        r.due_at = Date.now() + 12 * 60 * 60 * 1000;
-        this.srs.saveState();
-      }
+      // Honest progress: merely viewing a card does NOT mark the word
+      // learned. The FSRS record is created by the quiz answer that
+      // follows (correct -> Good, wrong -> Again + retry).
       this.sessionStats.newCount += 1;
+    }
+    this.nextSessionStep();
+  }
+
+  // "আগে থেকেই জানি": skip the teaching card, but the word is still
+  // verified in the quiz — a wrong answer sends it to retry like any other.
+  skipKnownNewWord() {
+    const item = this.sessionQueue[this.sessionStepIndex];
+    if (item && item.word) {
+      item.skippedAsKnown = true;
+      const check = this.sessionQueue.find(it => it.lessonCheck && it.word && it.word.id === item.word.id);
+      if (check) check.knownPractice = true;
     }
     this.nextSessionStep();
   }
@@ -3064,9 +3148,11 @@ class QuranApp {
     // type consistently. Both generators guarantee no option can duplicate
     // the correct answer's text. (root_id / family_id questions keep their
     // own root-aware option logic below, untouched.)
-    const mode = (difficulty === 'easy' || difficulty === 'hard')
-      ? difficulty
-      : getQuizDifficulty(this.srs ? this.srs.records[targetWord.id] : null);
+    const mode = confusableWordIds(targetWord.id).length > 0
+      ? 'hard'
+      : ((difficulty === 'easy' || difficulty === 'hard')
+        ? difficulty
+        : getQuizDifficulty(this.srs ? this.srs.records[targetWord.id] : null));
     const shuffledDistractors = mode === 'hard'
       ? pickDistractorWords(targetWord, this.vocab, 3)
       : pickEasyDistractorWords(targetWord, this.vocab, 3);
@@ -3127,6 +3213,26 @@ class QuranApp {
     this.sessionStats.quizTotal += 1;
     if (isCorrect) this.sessionStats.quizCorrect += 1;
 
+    // FSRS rating on CORRECT answers too (previously only wrong answers
+    // were rated Again, so correct recall never scheduled a review).
+    // Skip Exam rates at its summary instead; free practice never rates.
+    // One Good per word per session (context/reinforcement repeats of the
+    // same word do not inflate reps); a corrected retry earns Hard.
+    if (word && isCorrect && !this._freePractice && !this.isSkipExam && !(item && item.isSkipExam)) {
+      if (this._ratedQueue !== this.sessionQueue) {
+        this._ratedQueue = this.sessionQueue;
+        this._quizRatedWordIds = new Set();
+      }
+      if (item && item.isRetry) {
+        this.srs.rateWord(word.id, 1); // Hard: corrected after a miss
+        this._quizRatedWordIds.add(word.id);
+      } else if (!this._quizRatedWordIds.has(word.id)) {
+        this.srs.rateWord(word.id, 2); // Good
+        this._quizRatedWordIds.add(word.id);
+      }
+      this.sessionStats.reviewCount += 1;
+    }
+
     // Light subtle haptic feedback if supported (safely check navigator.vibrate)
     try {
       if (navigator.vibrate) {
@@ -3177,7 +3283,7 @@ class QuranApp {
         feedbackBox.className = 'subtle-feedback-wrong';
         feedbackBox.style.display = 'block';
         const correctText = correctBtn ? (correctBtn.querySelector('span')?.textContent || correctBtn.textContent).trim() : '';
-        const explanation = word ? (word.short_explanation_en || `শব্দশ্রেণি: ${word.pos}, মূলধাতু: ${word.root || 'নেই'}`) : '';
+        const explanation = word ? getBengaliExplanation(word) : '';
         feedbackBox.innerHTML = `
           <div style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:14px; margin-bottom:2px;">
             <span style="font-size:16px;">✕</span> Not quite / ঠিক হয়নি
@@ -3201,25 +3307,35 @@ class QuranApp {
         this._practiceMissed.set(word.id, word);
       }
 
-      // Adaptive retry: Re-queue failed word so learner is re-tested on it until mastered!
-      if (word && !item.isRetryQueued && !this._freePractice) {
-        item.isRetryQueued = true;
+      // Adaptive retry: a missed word returns (max 2 retries) and must be
+      // answered correctly — for a lesson check this is part of the pass
+      // rule, not optional. Wrong answers rate FSRS Again.
+      if (word && !this._freePractice && !this.isSkipExam && !(item && item.isSkipExam)) {
         this.srs.rateWord(word.id, 0);
-
-        const repeatItem = {
-          type: 'active_recall',
-          word: word,
-          qType: item.qType || 'ar_to_bn',
-          stageLabel: 'পুনঃস্মরণ অনুশীলন (ভুল সংশোধনী)',
-          isRetry: true,
-          ...this.generateQuizOptions(word, item.qType || 'ar_to_bn')
-        };
-        const summaryIdx = this.sessionQueue.findIndex(it => it.type === 'summary');
-        if (summaryIdx !== -1) {
-          const insertPos = Math.min(summaryIdx, this.sessionStepIndex + 3);
-          this.sessionQueue.splice(insertPos, 0, repeatItem);
-        } else {
-          this.sessionQueue.push(repeatItem);
+        if (this._ratedQueue !== this.sessionQueue) {
+          this._ratedQueue = this.sessionQueue;
+          this._quizRatedWordIds = new Set();
+        }
+        this._quizRatedWordIds.add(word.id);
+        const attempt = (item.retryAttempt || 0) + 1;
+        if (attempt <= 2) {
+          const repeatItem = {
+            type: 'active_recall',
+            word: word,
+            qType: item.qType || 'ar_to_bn',
+            stageLabel: 'পুনঃস্মরণ অনুশীলন (ভুল সংশোধনী)',
+            isRetry: true,
+            retryAttempt: attempt,
+            lessonRetryFor: (item.lessonCheck || item.lessonRetryFor) ? word.id : null,
+            ...this.generateQuizOptions(word, item.qType || 'ar_to_bn', 'hard')
+          };
+          const summaryIdx = this.sessionQueue.findIndex(it => it.type === 'summary');
+          if (summaryIdx !== -1) {
+            const insertPos = Math.min(summaryIdx, this.sessionStepIndex + 3);
+            this.sessionQueue.splice(insertPos, 0, repeatItem);
+          } else {
+            this.sessionQueue.push(repeatItem);
+          }
         }
       }
     }
@@ -3352,28 +3468,54 @@ class QuranApp {
     // if progress changed during it.
     this.maybeAutoBackup();
 
-    // Lesson check result (v1.5.0): simple score over the lesson's 10 words.
+    // Lesson result (honest pass rule): >=80% first-attempt correct AND
+    // every missed word corrected on retry. Anything less is explicitly
+    // NOT complete, with the missed words listed and a repeat button.
     if (item.lessonSummary) {
       const checks = this.sessionQueue.filter(it => it.lessonCheck && it.word);
-      const total = checks.length;
-      const correct = checks.filter(it => it.userCorrect).length;
+      const retries = this.sessionQueue.filter(it => it.lessonRetryFor && it.word);
+      const result = evaluateLessonResult(checks, retries);
       const ctx = this._lessonContext || {};
+      if (result.passed && ctx.level && ctx.lesson) {
+        this.srs.markLessonPassed(ctx.level, ctx.lesson, result);
+      }
       let progressLine = '';
       if (ctx.level && ctx.lesson) {
         const levelWords = this.vocab.filter(w => w.level === ctx.level);
         const lessonWords = getLessonsForLevel(levelWords)[ctx.lesson - 1] || [];
-        const p = getLessonProgress(lessonWords, this.srs.records);
+        const p = getLessonProgress(lessonWords, this.srs.records, this.srs.completedLessons, ctx.level, ctx.lesson);
         progressLine = p.complete
-          ? `এই লেসনের সব ${this._bnNum(p.total)}টি শব্দই এখন শেখা ✓`
-          : `এই লেসনে এখন ${this._bnNum(p.learned)}/${this._bnNum(p.total)}টি শব্দ শেখা`;
+          ? `লেসন সম্পন্ন ✓ (${this._bnNum(p.learned)}/${this._bnNum(p.total)} শব্দ শেখা)`
+          : `এখনো সম্পন্ন নয় — ${this._bnNum(p.learned)}/${this._bnNum(p.total)} শব্দ শেখা`;
       }
+      const missedHtml = result.missed.length === 0
+        ? `<div style="font-size:14px; color:#15803d; font-weight:700; margin-bottom:14px;">একটাও ভুল হয়নি! 🎉</div>`
+        : `
+          <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:8px; text-align:left;">যেসব শব্দে ভুল হয়েছে (${this._bnNum(result.missed.length)}টি)${result.uncorrected.length ? ` — ${this._bnNum(result.uncorrected.length)}টি retry-তেও ঠিক হয়নি` : ' — retry-তে সব ঠিক হয়েছে'}:</div>
+          <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px; text-align:left;">
+            ${result.missed.map(w => `
+              <div style="display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px 12px;">
+                <span dir="rtl" style="font-family:'Amiri', serif; font-size:20px; font-weight:700;">${this.escapeHtml(w.lemma_ar)}</span>
+                <span style="font-size:13px; color:var(--text-primary);">${this.escapeHtml(w.primary_meaning_bn || '')}</span>
+                ${result.uncorrected.some(u => u.id === w.id) ? '<span style="font-size:11px; color:#b91c1c; font-weight:700;">আবার পড়ুন</span>' : '<span style="font-size:11px; color:#15803d;">retry ঠিক ✓</span>'}
+              </div>
+            `).join('')}
+          </div>`;
+      const nextLevel = ctx.lesson >= 10 ? ctx.level + 1 : ctx.level;
+      const nextLesson = ctx.lesson >= 10 ? 1 : ctx.lesson + 1;
+      const hasNext = ctx.level && ctx.lesson && nextLevel <= 20;
       container.innerHTML = `
         <div class="session-complete-box">
-          <div class="session-complete-icon">📚</div>
-          <div class="session-complete-title">লেসন শেষ! ${this._bnNum(total)}টার মধ্যে ${this._bnNum(correct)}টা ঠিক</div>
-          <div class="session-complete-sub">${this.escapeHtml(item.customTitle || '')}<br>${progressLine}</div>
+          <div class="session-complete-icon">${result.passed ? '📚✅' : '📚'}</div>
+          <div class="session-complete-title">${result.passed ? 'লেসন পাস!' : 'লেসন শেষ — এখনো পাস হয়নি'} ${this._bnNum(result.total)}টার মধ্যে ${this._bnNum(result.correct)}টা ঠিক</div>
+          <div class="session-complete-sub">${this.escapeHtml(item.customTitle || '')}<br>
+            পাসের শর্ত: প্রথম চেষ্টায় অন্তত ${this._bnNum(result.required)}/${this._bnNum(result.total)} ঠিক + ভুল শব্দ retry-তে ঠিক।<br>${progressLine}</div>
+          ${missedHtml}
           <div style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn-primary session-start-btn" onclick="app.completeAndExitSession()">🏠 হোমে ফিরুন</button>
+            ${result.passed && hasNext ? `<button class="btn-primary session-start-btn" onclick="app.startLessonSession(${nextLevel}, ${nextLesson - 1})">পরের লেসন ▸ (লেভেল ${this._bnNum(nextLevel)} • লেসন ${this._bnNum(nextLesson)})</button>` : ''}
+            ${!result.passed && ctx.level && ctx.lesson ? `<button class="btn-primary session-start-btn" onclick="app.startLessonSession(${ctx.level}, ${ctx.lesson - 1})">🔁 এই লেসন আবার করুন</button>` : ''}
+            ${!result.passed && hasNext ? `<button class="pill-btn" style="border:1px solid var(--border); padding:12px;" onclick="app.startLessonSession(${nextLevel}, ${nextLesson - 1})">তবু পরের লেসনে যান ▸</button>` : ''}
+            <button class="pill-btn" style="border:1px solid var(--border); padding:12px;" onclick="app.completeAndExitSession()">🏠 হোমে ফিরুন</button>
           </div>
         </div>
       `;
@@ -4640,7 +4782,7 @@ class QuranApp {
           </button>
         </div>
 
-        ${this.srs.settings.transliteration ? `<div class="ar-translit" style="font-size:16px; margin-bottom:12px;">${word.transliteration}</div>` : ''}
+        ${this.srs.settings.transliteration ? `<div class="ar-translit" style="font-size:16px; margin-bottom:12px;">${this.displayTransliteration(word)}</div>` : ''}
 
         <div id="memorize-reveal-area" style="display:none; margin-top:16px; border-top:1px solid var(--border); padding-top:16px; text-align:left;">
           <div style="background:var(--surface-alt); border-radius:var(--radius-lg); padding:14px; text-align:center; margin-bottom:12px;">
@@ -4774,12 +4916,13 @@ class QuranApp {
   }
 
   // ================= PLACEMENT TEST (আগে থেকে জানা শব্দ যাচাই) =================
-  // Walks levels 1→20 in order, samples 5 spread-out words per level and
+  // Walks levels 1→20 in order, samples 10 spread-out words per level and
   // asks their Bengali meaning (4 options + an honest "জানি না" button).
-  // 4-5 correct  -> the whole level's NEW words are marked known (MASTERED).
-  // 2-3 correct  -> only the correctly answered sampled words are marked.
-  // 0-1 correct  -> the test stops; higher levels are assumed beyond him.
-  // Words that are not NEW are never downgraded or re-marked.
+  // 8-10 correct -> the whole level's NEW words are marked FAMILIAR
+  //                 (পরিচিত, first review in 7 days — never MASTERED).
+  // 3-7 correct  -> only the correctly answered sampled words are marked.
+  // 0-2 correct  -> the test stops; higher levels are assumed beyond him.
+  // Words earned through real reviews are never downgraded or re-marked.
 
   _bnNum(n) {
     return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[parseInt(d, 10)]);
@@ -4905,7 +5048,7 @@ class QuranApp {
         <span class="session-step-label">লেভেল যাচাই পরীক্ষা</span>
         <div style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:8px;">এই শব্দটির সঠিক অর্থ কোনটি?</div>
         <div class="flashcard-ar" style="font-size:46px; margin: 10px 0;">${word.lemma_ar}</div>
-        ${this.srs.settings.transliteration && word.transliteration ? `<div style="font-size:13px; color:var(--gold); margin-bottom:4px;">${word.transliteration}</div>` : ''}
+        ${this.srs.settings.transliteration && word.transliteration ? `<div style="font-size:13px; color:var(--gold); margin-bottom:4px;">${this.displayTransliteration(word)}</div>` : ''}
 
         <div style="margin-top:16px;" id="placement-options-group">
           ${optionsHtml}
@@ -5006,13 +5149,13 @@ class QuranApp {
       markedNow = this.srs.markWordsKnown(p.levelWords.map(w => w.id));
       p.levelsPassed += 1;
       verdictTitle = `🎉 লেভেল ${this._bnNum(p.currentLevel)} পাস!`;
-      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। এই লেভেলের বাকি সব নতুন শব্দ "জানা (আয়ত্তে)" হিসেবে চিহ্নিত করা হলো — এই লেভেলে নতুন করে ${this._bnNum(markedNow)}টি শব্দ যোগ হলো।`;
+      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। এই লেভেলের বাকি সব নতুন শব্দ "পরিচিত" হিসেবে চিহ্নিত করা হলো (আয়ত্তে নয়) — ৭ দিন পর এগুলোর প্রথম রিভিউ আসবে, ভুল হলে তখন থেকে স্বাভাবিকভাবে শেখানো হবে। এই লেভেলে নতুন করে ${this._bnNum(markedNow)}টি শব্দ যোগ হলো।`;
     } else if (verdict === 'partial') {
       const correctIds = p.questions.filter(q => q.userCorrect).map(q => q.word.id);
       markedNow = this.srs.markWordsKnown(correctIds);
       p.levelsPartial += 1;
       verdictTitle = `আংশিক জানা — লেভেল ${this._bnNum(p.currentLevel)}`;
-      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। শুধু সঠিক উত্তর দেওয়া শব্দগুলো "জানা" হিসেবে চিহ্নিত হলো (${this._bnNum(markedNow)}টি)। বাকি শব্দগুলো পরে স্বাভাবিকভাবে শিখবেন।`;
+      verdictDesc = `${this._bnNum(total)}টি প্রশ্নের মধ্যে ${this._bnNum(p.levelCorrect)}টি সঠিক। শুধু সঠিক উত্তর দেওয়া শব্দগুলো "পরিচিত" হিসেবে চিহ্নিত হলো (${this._bnNum(markedNow)}টি), ৭ দিন পর রিভিউ আসবে। বাকি শব্দগুলো পরে স্বাভাবিকভাবে শিখবেন।`;
     } else {
       // 'stop' (or an unexpected verdict): higher levels assumed beyond him.
       p.stoppedEarly = true;
@@ -5043,7 +5186,7 @@ class QuranApp {
         <div style="font-size:20px; font-weight:800; color:var(--text-primary); margin-bottom:10px;">${p.lastVerdict.title}</div>
         <p style="font-size:14px; color:var(--text-secondary); line-height:1.65; margin-bottom:14px;">${p.lastVerdict.desc}</p>
         <div style="font-size:13px; font-weight:700; color:var(--primary); margin-bottom:18px;">
-          এখন পর্যন্ত মোট ${this._bnNum(p.totalMarked)}টি শব্দ "জানা" হিসেবে চিহ্নিত হয়েছে
+          এখন পর্যন্ত মোট ${this._bnNum(p.totalMarked)}টি শব্দ "পরিচিত" হিসেবে চিহ্নিত হয়েছে
         </div>
         <button class="btn-primary" onclick="app.advancePlacementLevel()">
           ${isLast ? 'ফলাফল দেখুন ▸' : `পরবর্তী লেভেল (${this._bnNum(p.currentLevel + 1)}) শুরু করুন ▸`}
@@ -5095,7 +5238,7 @@ class QuranApp {
           <p style="font-size:14px; color:var(--text-secondary); line-height:1.7; margin-bottom:16px;">
             পূর্ণ পাস করা লেভেল: <strong>${this._bnNum(p.levelsPassed)}টি</strong><br>
             আংশিক জানা লেভেল: <strong>${this._bnNum(p.levelsPartial)}টি</strong><br>
-            এই টেস্টে নতুন করে "জানা" চিহ্নিত হয়েছে: <strong>${this._bnNum(p.totalMarked)}টি শব্দ</strong>
+            এই টেস্টে নতুন করে "পরিচিত" চিহ্নিত হয়েছে: <strong>${this._bnNum(p.totalMarked)}টি শব্দ</strong>
           </p>
           <div style="background:var(--surface-alt); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:12px; margin-bottom:18px;">
             <div style="font-size:12px; color:var(--text-muted); margin-bottom:2px;">আপনার মোট শেখা শব্দ এখন</div>
@@ -5353,7 +5496,7 @@ class QuranApp {
 
     if (idTag) idTag.textContent = word.id;
     if (arLemma) arLemma.textContent = word.lemma_ar;
-    if (translit) translit.textContent = word.transliteration;
+    if (translit) translit.textContent = this.displayTransliteration(word);
     if (bnMeaning) bnMeaning.textContent = word.primary_meaning_bn;
     if (enMeaning) enMeaning.textContent = word.primary_meaning_en;
     if (posChip) posChip.textContent = `${word.pos} (${word.word_type || 'শব্দ'})`;
@@ -5444,7 +5587,7 @@ class QuranApp {
     }
 
     if (grammarExplanation) {
-      grammarExplanation.textContent = word.short_explanation_en || '';
+      grammarExplanation.textContent = getBengaliExplanation(word);
     }
 
     // Section 6: Quran Context
