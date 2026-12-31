@@ -60,7 +60,8 @@
     "id": "QCV-0001",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "وَـ একটি সংযোজক অব্যয়; মূল অর্থ: এবং, আর, শপথ। কুরআনে প্রায় 8177 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "مِنْ",
@@ -124,7 +125,8 @@
     "id": "QCV-0002",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "مِنْ একটি অব্যয়; মূল অর্থ: থেকে, হইতে, মধ্য থেকে। কুরআনে প্রায় 3226 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بِـ",
@@ -187,7 +189,8 @@
     "id": "QCV-0003",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بِـ একটি অব্যয়; মূল অর্থ: দিয়ে, দ্বারা, সাথে, মধ্যে। কুরআনে প্রায় 2544 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لِـ",
@@ -250,7 +253,8 @@
     "id": "QCV-0004",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لِـ একটি অব্যয়; মূল অর্থ: জন্য, নিমিত্তে, উদ্দেশ্যে। কুরআনে প্রায় 2449 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "مَا",
@@ -314,12 +318,13 @@
     "id": "QCV-0005",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "مَا একটি সম্বন্ধসূচক শব্দ; মূল অর্থ: যা, যা কিছু, নয়। কুরআনে প্রায় 2565 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِنَّ",
     "root": "",
-    "transliteration": "iina",
+    "transliteration": "inna",
     "pos": "ACC",
     "word_type": "particle",
     "primary_meaning_en": "indeed, truly, verily",
@@ -377,7 +382,9 @@
     "id": "QCV-0006",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইন্না",
+    "short_explanation_bn": "إِنَّ (ইন্না) মানে নিশ্চয়ই — বাক্যের শুরুতে তাগিদ দেয়। إِنْ (ইন, যদি) আর أَنَّ (আন্না, যে) থেকে আলাদা করে চিনুন: মাঝখানে শাদ্দাহ আছে।"
   },
   {
     "lemma_ar": "فِي",
@@ -441,7 +448,8 @@
     "id": "QCV-0007",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "فِي একটি অব্যয়; মূল অর্থ: মধ্যে, ভেতরে, ব্যাপারে। কুরআনে প্রায় 1701 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَا",
@@ -503,7 +511,8 @@
     "id": "QCV-0008",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَا একটি নিষেধসূচক অব্যয়; মূল অর্থ: না, নয়, করবে না (নিষেধ)। কুরআনে প্রায় 1738 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "اللَّهُ",
@@ -568,7 +577,8 @@
     "id": "QCV-0009",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "اللَّهُ একটি proper_noun; মূল অর্থ: আল্লাহ। মূলধাতু ا ل ه — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 2699 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَلَى",
@@ -631,7 +641,8 @@
     "id": "QCV-0010",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَلَى একটি অব্যয়; মূল অর্থ: উপরে, বিরুদ্ধে, কর্তব্যে। কুরআনে প্রায় 1445 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "الَّذِي",
@@ -694,7 +705,8 @@
     "id": "QCV-0011",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "الَّذِي একটি সম্বন্ধসূচক শব্দ; মূল অর্থ: যিনি, যে (পুং একবচন)। কুরআনে প্রায় 1464 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَـ",
@@ -756,7 +768,8 @@
     "id": "QCV-0012",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَـ একটি particle; মূল অর্থ: অবশ্যই, নিশ্চিতভাবেই। কুরআনে প্রায় 1001 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "قَالَ",
@@ -765,7 +778,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He said",
-    "primary_meaning_bn": "বললেন",
+    "primary_meaning_bn": "বলল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He said) with extensive theological and literary presence.",
     "semantic_category": "Actions",
@@ -806,7 +819,8 @@
       "form": "",
       "common_forms": [
         "قَالَ",
-        "قَالُ",
+        "قَالُوا",
+        "يَقُولُ",
         "قُلْ"
       ],
       "related_forms": []
@@ -821,7 +835,8 @@
     "id": "QCV-0013",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "قَالَ একটি ক্রিয়া; মূল অর্থ: বলল। মূলধাতু ق و ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 1618 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "رَبِّ",
@@ -883,12 +898,13 @@
     "id": "QCV-0014",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "رَبِّ একটি বিশেষ্য; মূল অর্থ: প্রতিপালক। মূলধাতু ر ب ب — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 975 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِلَى",
     "root": "",
-    "transliteration": "iilaa",
+    "transliteration": "ila",
     "pos": "P",
     "word_type": "preposition",
     "primary_meaning_en": "to, towards, until",
@@ -946,12 +962,14 @@
     "id": "QCV-0015",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইলা",
+    "short_explanation_bn": "إِلَى (ইলা) মানে দিকে/পর্যন্ত — গন্তব্য বোঝায়। إِلَّا (ইল্লা, ছাড়া) থেকে আলাদা: এতে শাদ্দাহ নেই।"
   },
   {
     "lemma_ar": "إِلَّا",
     "root": "",
-    "transliteration": "iilaa",
+    "transliteration": "illa",
     "pos": "RES",
     "word_type": "particle",
     "primary_meaning_en": "except, unless, but",
@@ -1009,12 +1027,14 @@
     "id": "QCV-0016",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইল্লা",
+    "short_explanation_bn": "إِلَّا (ইল্লা) মানে ছাড়া/ব্যতীত — ব্যতিক্রম বোঝায়। إِلَى (ইলা, দিকে) থেকে আলাদা: এতে শাদ্দাহ আছে।"
   },
   {
     "lemma_ar": "إِنْ",
     "root": "",
-    "transliteration": "iin",
+    "transliteration": "in",
     "pos": "COND",
     "word_type": "particle",
     "primary_meaning_en": "if (conditional), not (in in... illa)",
@@ -1030,29 +1050,20 @@
     "surah_count": 74,
     "example_references": [
       {
+        "surah": 86,
+        "ayah": 4,
+        "match_type": "exact",
+        "token_indices": [
+          0
+        ],
+        "matched_form_ar": "إِن"
+      },
+      {
         "surah": 96,
         "ayah": 13,
         "match_type": "exact",
         "token_indices": [
           1
-        ],
-        "matched_form_ar": "إِن"
-      },
-      {
-        "surah": 83,
-        "ayah": 7,
-        "match_type": "exact",
-        "token_indices": [
-          1
-        ],
-        "matched_form_ar": "إِنَّ"
-      },
-      {
-        "surah": 67,
-        "ayah": 25,
-        "match_type": "exact",
-        "token_indices": [
-          4
         ],
         "matched_form_ar": "إِن"
       }
@@ -1072,12 +1083,14 @@
     "id": "QCV-0017",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইন",
+    "short_explanation_bn": "إِنْ (ইন) মানে যদি (শর্ত), কখনো না-ও বোঝায়। إِنَّ (ইন্না, নিশ্চয়ই) থেকে আলাদা: শাদ্দাহ নেই, শেষে সুকুন।"
   },
   {
     "lemma_ar": "أَنْ",
     "root": "",
-    "transliteration": "aan",
+    "transliteration": "an",
     "pos": "SUB",
     "word_type": "particle",
     "primary_meaning_en": "to, that (with subjunctive)",
@@ -1092,31 +1105,31 @@
     "surah_count": 78,
     "example_references": [
       {
-        "surah": 79,
+        "surah": 2,
         "ayah": 26,
         "match_type": "exact",
         "token_indices": [
-          0
+          4
         ],
-        "matched_form_ar": "إِنَّ"
+        "matched_form_ar": "أَن"
       },
       {
         "surah": 2,
-        "ayah": 77,
+        "ayah": 67,
         "match_type": "exact",
         "token_indices": [
-          2
+          7
         ],
-        "matched_form_ar": "أَنَّ"
+        "matched_form_ar": "أَن"
       },
       {
-        "surah": 86,
-        "ayah": 4,
+        "surah": 2,
+        "ayah": 75,
         "match_type": "exact",
         "token_indices": [
-          0
+          1
         ],
-        "matched_form_ar": "إِن"
+        "matched_form_ar": "أَن"
       }
     ],
     "morphology": {
@@ -1134,7 +1147,9 @@
     "id": "QCV-0018",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আন",
+    "short_explanation_bn": "أَنْ (আন) ক্রিয়ার আগে এসে “যে/যেন/করা” অর্থ দেয় (যেমন أَن يَضْرِبَ = আঘাত করা)। أَنَّ (আন্না) থেকে আলাদা: শাদ্দাহ নেই।"
   },
   {
     "lemma_ar": "فَـ",
@@ -1198,7 +1213,8 @@
     "id": "QCV-0019",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "فَـ একটি সংযোজক অব্যয়; মূল অর্থ: সুতরাং, অতএব, অতঃপর। কুরআনে প্রায় 517 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "ذَلِكَ",
@@ -1261,12 +1277,13 @@
     "id": "QCV-0020",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "ذَلِكَ একটি নির্দেশক শব্দ; মূল অর্থ: ঐটি, সেই, তাহা। কুরআনে প্রায় 520 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَ",
     "root": "",
-    "transliteration": "aa",
+    "transliteration": "a",
     "pos": "INTG",
     "word_type": "particle",
     "primary_meaning_en": "is? do? (interrogative prefix)",
@@ -1323,7 +1340,9 @@
     "id": "QCV-0021",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আ",
+    "short_explanation_bn": "أَ একটি প্রশ্নসূচক অব্যয়; মূল অর্থ: কি? (প্রশ্নবোধক উপসর্গ)। কুরআনে প্রায় 507 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَن",
@@ -1389,12 +1408,13 @@
     "id": "QCV-0022",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَن একটি অব্যয়; মূল অর্থ: হতে, থেকে, সম্পর্কে। কুরআনে প্রায় 465 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِذَا",
     "root": "",
-    "transliteration": "iidhaa",
+    "transliteration": "idha",
     "pos": "COND",
     "word_type": "particle",
     "primary_meaning_en": "when, whenever, if, behold!",
@@ -1452,7 +1472,9 @@
     "id": "QCV-0023",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইযা",
+    "short_explanation_bn": "إِذَا একটি particle; মূল অর্থ: যখন, যদি, অকস্মাৎ। কুরআনে প্রায় 409 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "ءَامَنَ",
@@ -1503,9 +1525,9 @@
     "morphology": {
       "form": "IV",
       "common_forms": [
-        "ءَامَنُ",
-        "يُؤْمِنُ",
-        "ءَامَنَ"
+        "ءَامَنَ",
+        "ءَامَنُوا",
+        "يُؤْمِنُ"
       ],
       "related_forms": []
     },
@@ -1523,7 +1545,8 @@
     "id": "QCV-0024",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "ءَامَنَ একটি ক্রিয়া; মূল অর্থ: ঈমান এনেছে, বিশ্বাস করেছে। মূলধাতু ا م ن — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 537 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَمْ",
@@ -1585,12 +1608,13 @@
     "id": "QCV-0025",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَمْ একটি নিষেধসূচক অব্যয়; মূল অর্থ: করেনি, হয়নি (অতীতের অস্বীকৃতি)। কুরআনে প্রায় 353 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنَّ",
     "root": "",
-    "transliteration": "aana",
+    "transliteration": "anna",
     "pos": "SUB",
     "word_type": "particle",
     "primary_meaning_en": "that",
@@ -1605,13 +1629,13 @@
     "surah_count": 67,
     "example_references": [
       {
-        "surah": 79,
-        "ayah": 26,
+        "surah": 2,
+        "ayah": 25,
         "match_type": "exact",
         "token_indices": [
-          0
+          5
         ],
-        "matched_form_ar": "إِنَّ"
+        "matched_form_ar": "أَنَّ"
       },
       {
         "surah": 2,
@@ -1620,16 +1644,16 @@
         "token_indices": [
           2
         ],
-        "matched_form_ar": "أَنَّ"
+        "matched_form_ar": "أَنَّ"
       },
       {
-        "surah": 86,
-        "ayah": 4,
+        "surah": 2,
+        "ayah": 26,
         "match_type": "exact",
         "token_indices": [
-          0
+          15
         ],
-        "matched_form_ar": "إِن"
+        "matched_form_ar": "أَنَّهُ"
       }
     ],
     "morphology": {
@@ -1647,7 +1671,9 @@
     "id": "QCV-0026",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আন্না",
+    "short_explanation_bn": "أَنَّ (আন্না) মানে যে/এই মর্মে যে — জানা/বলা জাতীয় ক্রিয়ার পরে আসে। أَنْ (আন) থেকে আলাদা: শাদ্দাহ আছে।"
   },
   {
     "lemma_ar": "هَذَا",
@@ -1709,7 +1735,8 @@
     "id": "QCV-0027",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هَذَا একটি নির্দেশক শব্দ; মূল অর্থ: এই, এটি, ইনি। কুরআনে প্রায় 318 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَلِمَ",
@@ -1718,7 +1745,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He knew",
-    "primary_meaning_bn": "জানলেন",
+    "primary_meaning_bn": "জানল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He knew) with extensive theological and literary presence.",
     "semantic_category": "Actions",
@@ -1727,41 +1754,40 @@
     "surah_count": 73,
     "example_references": [
       {
-        "surah": 96,
-        "ayah": 5,
+        "surah": 2,
+        "ayah": 60,
         "match_type": "exact",
         "token_indices": [
-          0,
-          4
+          14
         ],
-        "matched_form_ar": "عَلَّمَ"
-      },
-      {
-        "surah": 102,
-        "ayah": 5,
-        "match_type": "exact",
-        "token_indices": [
-          2,
-          3
-        ],
-        "matched_form_ar": "تَعْلَمُونَ"
+        "matched_form_ar": "عَلِمَ"
       },
       {
         "surah": 2,
-        "ayah": 103,
+        "ayah": 187,
         "match_type": "exact",
         "token_indices": [
-          11
+          13
         ],
-        "matched_form_ar": "يَعْلَمُونَ"
+        "matched_form_ar": "عَلِمَ"
+      },
+      {
+        "surah": 2,
+        "ayah": 77,
+        "match_type": "exact",
+        "token_indices": [
+          4
+        ],
+        "matched_form_ar": "يَعْلَمُ"
       }
     ],
     "morphology": {
       "form": "",
       "common_forms": [
+        "عَلِمَ",
         "يَعْلَمُ",
         "تَعْلَمُ",
-        "ٱعْلَمُ"
+        "ٱعْلَمْ"
       ],
       "related_forms": []
     },
@@ -1777,7 +1803,8 @@
     "id": "QCV-0028",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَلِمَ (আলিমা) মানে জানল। عَلَّمَ (আল্লামা, শাদ্দাহসহ) মানে শেখাল — দুটো আলাদা শব্দ, শাদ্দাহ দেখে চিনুন।"
   },
   {
     "lemma_ar": "الْأَرْضِ",
@@ -1839,7 +1866,8 @@
     "id": "QCV-0029",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "الْأَرْضِ একটি বিশেষ্য; মূল অর্থ: পৃথিবী। মূলধাতু ا ر ض — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 461 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "قَبْلَ",
@@ -1901,7 +1929,8 @@
     "id": "QCV-0030",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "قَبْلَ একটি preposition; মূল অর্থ: পূর্বে, আগে। কুরআনে প্রায় 242 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "سَمَاءِ",
@@ -1966,7 +1995,8 @@
     "id": "QCV-0031",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "سَمَاءِ একটি বিশেষ্য; মূল অর্থ: আকাশ। মূলধাতু س م و — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 310 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "جَعَلَ",
@@ -1975,7 +2005,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He made",
-    "primary_meaning_bn": "করলেন",
+    "primary_meaning_bn": "করল",
     "alternative_meanings": [
       "করলেন",
       "বানালেন"
@@ -2032,7 +2062,8 @@
     "id": "QCV-0032",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "جَعَلَ একটি ক্রিয়া; মূল অর্থ: করল। মূলধাতু ج ع ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 340 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "رَءَا",
@@ -2100,7 +2131,8 @@
     "id": "QCV-0033",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "رَءَا একটি ক্রিয়া; মূল অর্থ: দেখেছে, অবলোকন করেছে। মূলধাতু ر ا ي — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 271 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "كَفَرَ",
@@ -2166,7 +2198,8 @@
     "id": "QCV-0034",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "كَفَرَ একটি ক্রিয়া; মূল অর্থ: অস্বীকার করল। মূলধাতু ك ف ر — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 289 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "يَوْمِ",
@@ -2228,7 +2261,8 @@
     "id": "QCV-0035",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "يَوْمِ একটি বিশেষ্য; মূল অর্থ: দিন। মূলধাতু ي و م — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 405 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "رَسُولِ",
@@ -2293,7 +2327,8 @@
     "id": "QCV-0036",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "رَسُولِ একটি বিশেষ্য; মূল অর্থ: রাসূল। মূলধাতু ر س ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 332 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَمِلَ",
@@ -2355,7 +2390,8 @@
     "id": "QCV-0037",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَمِلَ একটি ক্রিয়া; মূল অর্থ: কাজ করল। মূলধাতু ع م ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 276 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنْزَلَ",
@@ -2364,7 +2400,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He sent down",
-    "primary_meaning_bn": "নাযিল করলেন",
+    "primary_meaning_bn": "নাযিল করল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He sent down) with extensive theological and literary presence.",
     "semantic_category": "Revelation",
@@ -2422,7 +2458,8 @@
     "id": "QCV-0038",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "أَنْزَلَ একটি ক্রিয়া; মূল অর্থ: নাযিল করল। মূলধাতু ن ز ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 183 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "كُلّ",
@@ -2486,7 +2523,8 @@
     "id": "QCV-0039",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "كُلّ একটি বিশেষ্য; মূল অর্থ: সকল, প্রত্যেক, সমস্ত। মূলধাতু ك ل ل — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 359 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "قَوْم",
@@ -2558,7 +2596,8 @@
     "id": "QCV-0040",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "قَوْم একটি বিশেষ্য; মূল অর্থ: সম্প্রদায়, জাতি, কওম। মূলধাতু ق و م — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 383 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بَعْدَ",
@@ -2620,7 +2659,8 @@
     "id": "QCV-0041",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بَعْدَ একটি preposition; মূল অর্থ: পরে, পরবর্তীতে। কুরআনে প্রায় 199 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "جَاءَ",
@@ -2629,7 +2669,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He came",
-    "primary_meaning_bn": "আসলেন",
+    "primary_meaning_bn": "আসল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He came) with extensive theological and literary presence.",
     "semantic_category": "Actions",
@@ -2682,7 +2722,8 @@
     "id": "QCV-0042",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "جَاءَ একটি ক্রিয়া; মূল অর্থ: আসল। মূলধাতু ج ي ا — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 278 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "هَدَى",
@@ -2691,7 +2732,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He guided",
-    "primary_meaning_bn": "পথ দেখালেন",
+    "primary_meaning_bn": "পথ দেখাল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He guided) with extensive theological and literary presence.",
     "semantic_category": "Guidance",
@@ -2699,15 +2740,6 @@
     "ayah_count": 132,
     "surah_count": 52,
     "example_references": [
-      {
-        "surah": 47,
-        "ayah": 17,
-        "match_type": "exact",
-        "token_indices": [
-          3
-        ],
-        "matched_form_ar": "هُدًى"
-      },
       {
         "surah": 20,
         "ayah": 50,
@@ -2719,12 +2751,12 @@
       },
       {
         "surah": 2,
-        "ayah": 16,
+        "ayah": 213,
         "match_type": "exact",
         "token_indices": [
-          4
+          32
         ],
-        "matched_form_ar": "بِٱلْهُدَىٰ"
+        "matched_form_ar": "فَهَدَى"
       }
     ],
     "morphology": {
@@ -2748,7 +2780,8 @@
     "id": "QCV-0043",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هَدَى (হাদা) ক্রিয়া, মানে পথ দেখাল। هُدًى (হুদান) বিশেষ্য, মানে হেদায়েত/পথনির্দেশ — রূপ দেখে আলাদা করুন।"
   },
   {
     "lemma_ar": "آتَىٰ",
@@ -2757,7 +2790,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He gave",
-    "primary_meaning_bn": "দান করলেন",
+    "primary_meaning_bn": "দান করল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He gave) with extensive theological and literary presence.",
     "semantic_category": "Actions",
@@ -2810,7 +2843,8 @@
     "id": "QCV-0044",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "آتَىٰ একটি ক্রিয়া; মূল অর্থ: দান করল। মূলধাতু ا ت ي — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 271 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَذَاب",
@@ -2877,7 +2911,8 @@
     "id": "QCV-0045",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَذَاب একটি বিশেষ্য; মূল অর্থ: শাস্তি, আযাব। মূলধাতু ع ذ ب — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 322 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "خَلَقَ",
@@ -2886,7 +2921,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He created",
-    "primary_meaning_bn": "সৃষ্টি করলেন",
+    "primary_meaning_bn": "সৃষ্টি করল",
     "alternative_meanings": [],
     "short_explanation_en": "Frequent Quranic verb (He created) with extensive theological and literary presence.",
     "semantic_category": "Actions",
@@ -2939,7 +2974,8 @@
     "id": "QCV-0046",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "خَلَقَ একটি ক্রিয়া; মূল অর্থ: সৃষ্টি করল। মূলধাতু خ ل ق — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 184 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "مُؤْمِنِ",
@@ -3007,7 +3043,8 @@
     "id": "QCV-0047",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "مُؤْمِنِ একটি বিশেষ্য; মূল অর্থ: মুমিন। মূলধাতু ا م ن — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 202 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "ءَايَة",
@@ -3072,12 +3109,13 @@
     "id": "QCV-0048",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "ءَايَة একটি বিশেষ্য; মূল অর্থ: নিদর্শন, আয়াত, অলৌকিক প্রমাণ। মূলধাতু ا ي ي — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 382 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "شَآءَ",
     "root": "ش ي ا",
-    "transliteration": "shaa'a",
+    "transliteration": "sha'a",
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "willed, wished, desired",
@@ -3139,12 +3177,14 @@
     "id": "QCV-0049",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "শাআ",
+    "short_explanation_bn": "شَاءَ (শাআ) মানে চাইল/ইচ্ছা করল। شَيْء (শাই, জিনিস) থেকে আলাদা।"
   },
   {
     "lemma_ar": "شَىْء",
     "root": "ش ي ا",
-    "transliteration": "shaa'",
+    "transliteration": "shay'",
     "pos": "N",
     "word_type": "noun",
     "primary_meaning_en": "thing, matter, entity",
@@ -3206,7 +3246,9 @@
     "id": "QCV-0050",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "শাই",
+    "short_explanation_bn": "شَيْء (শাই) মানে জিনিস/বস্তু। شَاءَ (শাআ, চাইল) থেকে আলাদা: শেষে য়া-হামযা।"
   },
   {
     "lemma_ar": "حَتَّى",
@@ -3268,7 +3310,8 @@
     "id": "QCV-0051",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "حَتَّى একটি অব্যয়; মূল অর্থ: পর্যন্ত, যে পর্যন্ত না। কুরআনে প্রায় 142 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "دُونَ",
@@ -3330,7 +3373,8 @@
     "id": "QCV-0052",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "دُونَ একটি preposition; মূল অর্থ: ছাড়া, ব্যতীত, নিম্নতর। মূলধাতু د و ن — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 144 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "نَفْسِ",
@@ -3392,7 +3436,8 @@
     "id": "QCV-0053",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "نَفْسِ একটি বিশেষ্য; মূল অর্থ: আত্মা। মূলধাতু ن ف س — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 295 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بَلْ",
@@ -3455,7 +3500,8 @@
     "id": "QCV-0054",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بَلْ একটি particle; মূল অর্থ: বরং, কিন্তু আদৌ। কুরআনে প্রায় 127 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "جَنَّةِ",
@@ -3520,7 +3566,8 @@
     "id": "QCV-0055",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "جَنَّةِ একটি বিশেষ্য; মূল অর্থ: জান্নাত। মূলধাতু ج ن ن — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 147 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "كِتَٰب",
@@ -3587,7 +3634,8 @@
     "id": "QCV-0056",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "كِتَٰب একটি বিশেষ্য; মূল অর্থ: কিতাব, গ্রন্থ, লিপিবদ্ধ আদেশ। মূলধাতু ك ت ب — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 260 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "كَذَّبَ",
@@ -3651,7 +3699,8 @@
     "id": "QCV-0057",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "كَذَّبَ একটি ক্রিয়া; মূল অর্থ: মিথ্যা প্রতিপন্ন করল। মূলধাতু ك ذ ب — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 176 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "دَعَا",
@@ -3660,7 +3709,7 @@
     "pos": "V",
     "word_type": "verb",
     "primary_meaning_en": "He called",
-    "primary_meaning_bn": "ডাকলেন",
+    "primary_meaning_bn": "ডাকল",
     "alternative_meanings": [
       "ডাকলেন",
       "দোয়া করল"
@@ -3719,7 +3768,8 @@
     "id": "QCV-0058",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "دَعَا একটি ক্রিয়া; মূল অর্থ: ডাকল। মূলধাতু د ع و — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 170 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "حَقِّ",
@@ -3784,7 +3834,8 @@
     "id": "QCV-0059",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "حَقِّ একটি বিশেষ্য; মূল অর্থ: সত্য। মূলধাতু ح ق ق — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 247 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَعَلَّ",
@@ -3846,7 +3897,8 @@
     "id": "QCV-0060",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَعَلَّ একটি তাগিদসূচক অব্যয়; মূল অর্থ: যাতে করে, সম্ভবতঃ। কুরআনে প্রায় 123 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "اتَّقَىٰ",
@@ -3915,7 +3967,8 @@
     "id": "QCV-0061",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "اتَّقَىٰ একটি ক্রিয়া; মূল অর্থ: তাকওয়া অবলম্বন করল, ভয় করল। মূলধাতু و ق ي — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 166 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَنْ",
@@ -3977,12 +4030,13 @@
     "id": "QCV-0062",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَنْ একটি নিষেধসূচক অব্যয়; মূল অর্থ: কখনই করবে না, কখনই নয়। কুরআনে প্রায় 106 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَىّ",
     "root": "",
-    "transliteration": "aa",
+    "transliteration": "ayy",
     "pos": "INTG",
     "word_type": "particle",
     "primary_meaning_en": "which, whichever, what",
@@ -4042,12 +4096,14 @@
     "id": "QCV-0063",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আইয়ু",
+    "short_explanation_bn": "أَىّ একটি প্রশ্নসূচক অব্যয়; মূল অর্থ: কোন, কোনটি, যা কিছু। কুরআনে প্রায় 60 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِذْ",
     "root": "",
-    "transliteration": "iidh",
+    "transliteration": "idh",
     "pos": "T",
     "word_type": "particle",
     "primary_meaning_en": "when, recall when, since",
@@ -4105,12 +4161,14 @@
     "id": "QCV-0064",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইয",
+    "short_explanation_bn": "إِذْ একটি particle; মূল অর্থ: স্মরণ কর যখন, যেহেতু। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِنَّمَا",
     "root": "",
-    "transliteration": "iinamaa",
+    "transliteration": "innama",
     "pos": "RES",
     "word_type": "particle",
     "primary_meaning_en": "only, nothing but, solely",
@@ -4168,7 +4226,9 @@
     "id": "QCV-0065",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "ইন্নামা",
+    "short_explanation_bn": "إِنَّمَا একটি ব্যতিক্রমসূচক অব্যয়; মূল অর্থ: কেবলমাত্র, শুধু, বস্তুত। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "الَّذِينَ",
@@ -4230,7 +4290,8 @@
     "id": "QCV-0066",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "الَّذِينَ একটি সম্বন্ধসূচক শব্দ; মূল অর্থ: যারা, যাঁহারা (বহুবচন)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "الَّتِي",
@@ -4292,7 +4353,8 @@
     "id": "QCV-0067",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "الَّتِي একটি সম্বন্ধসূচক শব্দ; মূল অর্থ: যিনি, যা (স্ত্রী একবচন)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "هُوَ",
@@ -4354,7 +4416,8 @@
     "id": "QCV-0068",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هُوَ একটি সর্বনাম; মূল অর্থ: তিনি, সে, তাহা। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "هِيَ",
@@ -4416,7 +4479,8 @@
     "id": "QCV-0069",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هِيَ একটি সর্বনাম; মূল অর্থ: তিনি, সে (স্ত্রীবাচক/অপ্রাণি)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "هُمْ",
@@ -4479,12 +4543,13 @@
     "id": "QCV-0070",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هُمْ একটি সর্বনাম; মূল অর্থ: তারা, তাহারা। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنْتَ",
     "root": "",
-    "transliteration": "aanta",
+    "transliteration": "anta",
     "pos": "PRON",
     "word_type": "pronoun",
     "primary_meaning_en": "you (masculine singular)",
@@ -4541,12 +4606,14 @@
     "id": "QCV-0071",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আনতা",
+    "short_explanation_bn": "أَنْتَ একটি সর্বনাম; মূল অর্থ: আপনি, তুমি (পুং একবচন)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنْتُمْ",
     "root": "",
-    "transliteration": "aantum",
+    "transliteration": "antum",
     "pos": "PRON",
     "word_type": "pronoun",
     "primary_meaning_en": "you all (masculine plural)",
@@ -4603,12 +4670,14 @@
     "id": "QCV-0072",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আনতুম",
+    "short_explanation_bn": "أَنْتُمْ একটি সর্বনাম; মূল অর্থ: তোমরা, আপনারা। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنَا",
     "root": "",
-    "transliteration": "aanaa",
+    "transliteration": "ana",
     "pos": "PRON",
     "word_type": "pronoun",
     "primary_meaning_en": "I, me",
@@ -4665,7 +4734,9 @@
     "id": "QCV-0073",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আনা",
+    "short_explanation_bn": "أَنَا একটি সর্বনাম; মূল অর্থ: আমি। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "نَحْنُ",
@@ -4727,7 +4798,8 @@
     "id": "QCV-0074",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "نَحْنُ একটি সর্বনাম; মূল অর্থ: আমরা। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "قَدْ",
@@ -4790,7 +4862,8 @@
     "id": "QCV-0075",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "قَدْ একটি particle; মূল অর্থ: নিশ্চয়ই, ইতিমধ্যে। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَوْ",
@@ -4854,7 +4927,8 @@
     "id": "QCV-0076",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَوْ একটি particle; মূল অর্থ: যদি (অসম্ভব/অতীত কল্পনা)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَوْلَا",
@@ -4916,7 +4990,8 @@
     "id": "QCV-0077",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَوْلَا একটি particle; মূল অর্থ: যদি না হত, কেন নয়?। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "هَلْ",
@@ -4978,7 +5053,8 @@
     "id": "QCV-0078",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "هَلْ একটি প্রশ্নসূচক অব্যয়; মূল অর্থ: কি? নাকি?। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "كَيْفَ",
@@ -5040,12 +5116,13 @@
     "id": "QCV-0079",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "كَيْفَ একটি প্রশ্নসূচক অব্যয়; মূল অর্থ: কীভাবে? কেমন করে?। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَيْنَ",
     "root": "",
-    "transliteration": "aayna",
+    "transliteration": "ayna",
     "pos": "INTG",
     "word_type": "particle",
     "primary_meaning_en": "where?",
@@ -5102,7 +5179,9 @@
     "id": "QCV-0080",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "pronunciation_bn": "আইনা",
+    "short_explanation_bn": "أَيْنَ একটি প্রশ্নসূচক অব্যয়; মূল অর্থ: কোথায়?। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "سَوْفَ",
@@ -5164,7 +5243,8 @@
     "id": "QCV-0081",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "سَوْفَ একটি ভবিষ্যৎসূচক অব্যয়; মূল অর্থ: শীঘ্রই, অদূর ভবিষ্যতে। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "سَـ",
@@ -5226,7 +5306,8 @@
     "id": "QCV-0082",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "سَـ একটি ভবিষ্যৎসূচক অব্যয়; মূল অর্থ: শীঘ্রই (নিকট ভবিষ্যৎ)। কুরআনে প্রায় 50 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "رَحْمَٰنِ",
@@ -5293,7 +5374,8 @@
     "id": "QCV-0083",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "رَحْمَٰنِ একটি বিশেষ্য; মূল অর্থ: রহমান (পরম করুণাময়)। মূলধাতু ر ح م — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 57 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "أَنَابَ",
@@ -5355,7 +5437,8 @@
     "id": "QCV-0084",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "أَنَابَ একটি ক্রিয়া; মূল অর্থ: ফিরে এল (আল্লাহর দিকে)। মূলধাতু ن و ب — একই মূলের অন্য শব্দের সঙ্গে মিলিয়ে মনে রাখুন। কুরআনে প্রায় 11 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "عَبْدُ الرَّحْمَٰنِ",
@@ -5398,7 +5481,8 @@
     "id": "QCV-0085",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "عَبْدُ الرَّحْمَٰنِ একটি বাক্যাংশ; মূল অর্থ: আব্দুর রহমান। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "سُبْحَانَ اللَّهِ",
@@ -5461,7 +5545,8 @@
     "id": "QCV-0086",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "سُبْحَانَ اللَّهِ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ পবিত্র। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَا إِلَٰهَ إِلَّا اللَّهُ",
@@ -5518,7 +5603,8 @@
     "id": "QCV-0087",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَا إِلَٰهَ إِلَّا اللَّهُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ ছাড়া কোনো উপাস্য নেই। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "الْحَمْدُ لِلَّهِ",
@@ -5581,7 +5667,8 @@
     "id": "QCV-0088",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "الْحَمْدُ لِلَّهِ একটি বাক্যাংশ; মূল অর্থ: সব প্রশংসা আল্লাহর। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "اللَّهُ أَكْبَرُ",
@@ -5644,7 +5731,8 @@
     "id": "QCV-0089",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "اللَّهُ أَكْبَرُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ সর্বশ্রেষ্ঠ। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بِسْمِ اللَّهِ",
@@ -5707,7 +5795,8 @@
     "id": "QCV-0090",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بِسْمِ اللَّهِ একটি বাক্যাংশ; মূল অর্থ: আল্লাহর নামে। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِنْ شَاءَ اللَّهُ",
@@ -5773,7 +5862,8 @@
     "id": "QCV-0091",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "إِنْ شَاءَ اللَّهُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ চাইলে। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "مَا شَاءَ اللَّهُ",
@@ -5839,7 +5929,8 @@
     "id": "QCV-0092",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "مَا شَاءَ اللَّهُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ যা চান। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "تَبَارَكَ اللَّهُ",
@@ -5902,7 +5993,8 @@
     "id": "QCV-0093",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "تَبَارَكَ اللَّهُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ বরকতময়। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "جَزَاكَ اللَّهُ خَيْرًا",
@@ -5934,7 +6026,8 @@
     "id": "QCV-0094",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "جَزَاكَ اللَّهُ خَيْرًا একটি বাক্যাংশ; মূল অর্থ: আল্লাহ আপনাকে উত্তম প্রতিদান দিন। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بَارَكَ اللَّهُ فِيكَ",
@@ -5966,7 +6059,8 @@
     "id": "QCV-0095",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بَارَكَ اللَّهُ فِيكَ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ আপনাকে বরকত দিন। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ",
@@ -6012,7 +6106,8 @@
     "id": "QCV-0096",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ একটি বাক্যাংশ; মূল অর্থ: নিশ্চয় আমরা আল্লাহর জন্য এবং নিশ্চয় আমরা তাঁর দিকেই ফিরে যাব। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
@@ -6044,7 +6139,8 @@
     "id": "QCV-0097",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ ছাড়া কোনো শক্তি ও ক্ষমতা নেই। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",
@@ -6089,7 +6185,8 @@
     "id": "QCV-0098",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ একটি বাক্যাংশ; মূল অর্থ: আল্লাহ আমাদের জন্য যথেষ্ট এবং তিনি উত্তম কর্মবিধায়ক। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "بَيْتُ اللَّهِ",
@@ -6121,7 +6218,8 @@
     "id": "QCV-0099",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "بَيْتُ اللَّهِ একটি বাক্যাংশ; মূল অর্থ: আল্লাহর ঘর (কাবা)। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   },
   {
     "lemma_ar": "خَلِيلَ اللَّهِ",
@@ -6153,6 +6251,7 @@
     "id": "QCV-0100",
     "level": 1,
     "translation_status": "verified",
-    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification"
+    "translation_source": "Quranic Arabic Corpus / Tanzil Lexical Verification",
+    "short_explanation_bn": "خَلِيلَ اللَّهِ একটি বাক্যাংশ; মূল অর্থ: আল্লাহর বন্ধু (ইব্রাহিম)। কুরআনে প্রায় 5 বার এসেছে। আয়াতে রূপ বদলাতে পারে, তাই শেষের হরকত নয়, শব্দের গঠন দেখে চিনুন।"
   }
 ]
