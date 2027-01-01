@@ -502,7 +502,7 @@ class QuranApp {
       });
 
       // Load pre-computed word-by-word database in background (with offline IndexedDB cache)
-      this.fetchJsonData(['data/quran-words.json'], 'data_cache_quran_words.json').then(data => {
+      this.quranWordsPromise = this.fetchJsonData(['data/quran-words.json'], 'data_cache_quran_words.json').then(data => {
         if (data && data.verses) {
           this.quranWords = data.verses;
           this.quranWordsDict = data.dict || {};
@@ -4029,7 +4029,7 @@ class QuranApp {
         result.matchedWord = primaryRootWord;
         result.root = primaryRootWord.root;
         result.lemma = primaryRootWord.lemma_ar;
-        result.meaningBn = `${primaryRootWord.primary_meaning_bn} (গোত্রভুক্ত শব্দ)`;
+        result.meaningBn = `${primaryRootWord.primary_meaning_bn} (মূলধাতু মিলিয়ে অনুমান — নিশ্চিত অর্থ নয়)`;
         result.meaningEn = `${primaryRootWord.primary_meaning_en} (Root family: ${primaryRootWord.root})`;
         result.pos = primaryRootWord.pos || 'শব্দ';
         result.breakdown = `মূলধাতু [ ${primaryRootWord.root} ] ভিত্তিক রূপ`;
@@ -4038,13 +4038,16 @@ class QuranApp {
     }
 
     // Fallback
-    result.meaningBn = 'কুরআনিক শব্দ (বিস্তারিত জানতে শিক্ষকের কাছে জানুন)';
-    result.meaningEn = 'Quranic word';
+    result.meaningBn = 'অর্থ পাওয়া যায়নি';
+    result.meaningEn = 'Meaning not found';
     result.pos = 'শব্দ';
     return result;
   }
 
-  inspectToken(token, surah = null, ayah = null, wordIndex = null) {
+  async inspectToken(token, surah = null, ayah = null, wordIndex = null) {
+    if (!this.quranWords && this.quranWordsPromise) {
+      try { await this.quranWordsPromise; } catch (e) { /* fall through to dictionary/lemma lookup */ }
+    }
     const cleanTok = this.cleanArabic(token);
     const resolved = this.resolveWord(token, surah, ayah, wordIndex);
 
